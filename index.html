@@ -129,7 +129,12 @@
 
   /* book (flipbook viewer in an iframe) */
   .book-page{padding-bottom:0}
-  .book-page .sec-head{margin-bottom:8px}
+  .filters .sep{width:1px;height:14px;background:var(--line);align-self:center}
+  .book-filters{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
+  .book-filters .filters{margin-bottom:12px}
+  .book-filters .tools{margin-left:auto;font-family:var(--latin);font-size:13px;letter-spacing:.14em;color:var(--sub)}
+  .book-filters .tools:hover{color:var(--ink)}
+  .book-card .thumb img{object-fit:contain;background:var(--ph)}
   .book-page .sec-head .tools{margin-left:auto;font-family:var(--latin);font-size:13px;letter-spacing:.14em;color:var(--sub)}
   .book-page .sec-head .tools a:hover{color:var(--ink)}
   .book-frame{display:block;width:100%;border:0;background:var(--bg);
@@ -199,7 +204,6 @@
   <nav class="tabs">
     <a data-go="home">Home</a>
     <a data-go="works">Works</a>
-    <a data-go="book">Book</a>
     <a data-go="about">About</a>
     <a data-go="contact">Contact</a>
   </nav>
@@ -437,16 +441,34 @@ function renderHome() {
   restart();
 }
 
+/* Works上部の絞り込み（最後に「Portfolio」＝冊子版を並べる） */
+function filtersHTML(cat) {
+  const count = c => c === "all" ? state.works.length : state.works.filter(w => w.category === c).length;
+  return `<div class="filters">
+    ${CATEGORIES.map(([k, l]) => `<a data-go="works/${k}" class="${k === cat ? "on" : ""}">${l}<sup>${count(k)}</sup></a>`).join("")}
+    <span class="sep"></span>
+    <a data-go="works/portfolio" class="${cat === "portfolio" ? "on" : ""}">Portfolio<sup>Book</sup></a>
+  </div>`;
+}
+function bookCard() {
+  return `<article class="card book-card" data-go="works/portfolio">
+    <div class="thumb">${media("book/pages/p01.webp", "Portfolio")}</div>
+    <div class="meta">
+      <h3>Portfolio<small>ポートフォリオ冊子 ― ページをめくって見る</small></h3>
+      <span class="cat">BOOK</span>
+    </div>
+  </article>`;
+}
+
 function renderWorks(cat = "all") {
   const list = state.works.map((w, i) => ({ w, i })).filter(({ w }) => cat === "all" || w.category === cat);
   const count = c => c === "all" ? state.works.length : state.works.filter(w => w.category === c).length;
   $("#v-works").innerHTML = `
     <div class="page">
       <div class="sec-head"><h2>WORKS</h2><span>作品</span></div>
-      <div class="filters">
-        ${CATEGORIES.map(([k, l]) => `<a data-go="works/${k}" class="${k === cat ? "on" : ""}">${l}<sup>${count(k)}</sup></a>`).join("")}
-      </div>
+      ${filtersHTML(cat)}
       <div class="grid">
+        ${cat === "all" ? bookCard() : ""}
         ${list.map(({ w, i }) => `
           <article class="card" data-go="work/${w.id}">
             <div class="order ed-only">
@@ -569,8 +591,9 @@ function renderBook(page) {
   if (!f) {
     v.innerHTML = `
       <div class="page book-page">
-        <div class="sec-head"><h2>PORTFOLIO</h2><span>ポートフォリオ冊子</span>
-          <span class="tools"><a href="${BOOK_SRC}" target="_blank" rel="noopener">Open in new tab ↗</a></span>
+        <div class="sec-head"><h2>WORKS</h2><span>作品</span></div>
+        <div class="book-filters">${filtersHTML("portfolio")}
+          <a class="tools" href="${BOOK_SRC}" target="_blank" rel="noopener">Open in new tab ↗</a>
         </div>
         <iframe class="book-frame" title="Portfolio book" allow="fullscreen" allowfullscreen
           src="${BOOK_SRC}${page ? "#p" + (+page || 1) : ""}"></iframe>
@@ -657,10 +680,11 @@ function renderContact() {
    ========================================================= */
 function go(h) { location.hash = h; }
 function route() {
-  const [view, arg] = (location.hash.slice(1) || "home").split("/");
+  let [view, arg, sub] = (location.hash.slice(1) || "home").split("/");
+  if (view === "works" && arg === "portfolio") { view = "book"; arg = sub; }   // 冊子はWorksの中   // 冊子はWorksの中
   const v = ["home", "works", "work", "book", "about", "contact"].includes(view) ? view : "home";
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
-  document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" ? "works" : v)));
+  document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" || v === "book" ? "works" : v)));
   if (v !== "home") clearInterval(slideTimer);
   ({ home: renderHome, works: () => renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
      about: renderAbout, contact: renderContact })[v]();

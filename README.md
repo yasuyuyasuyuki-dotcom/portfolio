@@ -54,7 +54,7 @@ Firebaseを設定していない状態では「デモモード」になり、ロ
 2. Vercel → Add New → Project → Import → Deploy
 
 ## Book（ポートフォリオ冊子）
-- `book/` … ページをめくって読める冊子ビューア（StPageFlip, MIT）。サイトの「Book」タブに埋め込み。
+- `book/` … ページをめくって読める冊子ビューア（StPageFlip, MIT）。サイトの「Works」タブ内「Portfolio」に埋め込み。
 - ページ画像は `book/pages/pNN.webp`（1600×1131, A3横1ページ）と一覧用サムネイル `tNN.webp`。
 - PDFを更新したら、同じ名前で画像を差し替えるだけで反映されます（ページ数が変わる場合は `book/index.html` の `TOTAL` を変更）。
-- `#book/12` のようにリンクすると、そのページを開いた状態で表示されます。
+- `#works/portfolio/12`（旧 `#book/12` も可）のようにリンクすると、そのページを開いた状態で表示されます。
