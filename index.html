@@ -23,14 +23,27 @@
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .pre{white-space:pre-line}
 
+  /* 手書き文字（hand/ フォルダの画像） */
+  img.hw{display:inline-block;width:auto;max-width:none;object-fit:contain;vertical-align:middle;user-select:none;-webkit-user-drag:none}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  body.editing .hw-wrap .hw{display:none}
+  body:not(.editing) .hw-wrap .hw-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
   /* header / tabs */
-  header{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;justify-content:space-between;align-items:baseline;padding:22px var(--pad) 18px;gap:20px;flex-wrap:wrap}
+  header{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:22px var(--pad) 18px;gap:20px;flex-wrap:wrap}
   .logo{font-family:var(--latin);font-size:17px;letter-spacing:.18em;cursor:pointer}
   .logo small{font-family:var(--mincho);font-size:11px;letter-spacing:.3em;color:var(--sub);margin-left:12px}
   nav.tabs{display:flex;gap:28px;font-family:var(--latin);font-size:15px;letter-spacing:.12em}
   nav.tabs a{color:var(--sub);padding-bottom:3px;border-bottom:1px solid transparent;transition:color .3s,border-color .3s}
   nav.tabs a:hover{color:var(--ink)}
   nav.tabs a.on{color:var(--ink);border-color:var(--ink)}
+  .logo{display:flex;align-items:center;gap:18px}
+  .logo .hw-en{height:25px}
+  .logo .hw-ja{height:27px;opacity:.75}
+  nav.tabs{align-items:center}
+  nav.tabs a{line-height:0;padding-bottom:6px}
+  nav.tabs a img.hw{opacity:.5;transition:opacity .3s}
+  nav.tabs a:hover img.hw,nav.tabs a.on img.hw{opacity:1}
 
   main{flex:1}
   .view{display:none;animation:fade .6s ease}
@@ -112,10 +125,16 @@
   .about{display:grid;grid-template-columns:5fr 7fr;gap:64px}
   .about .name{font-family:var(--mincho);font-size:clamp(26px,3vw,36px);letter-spacing:.2em;line-height:1.4}
   .about .name small{display:block;font-family:var(--latin);font-size:15px;letter-spacing:.24em;color:var(--sub);margin-top:6px}
+  .about .name-sign{display:block;width:min(340px,100%);height:auto;aspect-ratio:720/344;mix-blend-mode:multiply;margin:-24px 0 -18px -14px;pointer-events:none}
+  .about .name .en{display:block;margin-top:10px}
+  .about .name .en img.hw{height:27px}
+  .sec-head h2 img.hw{height:23px}
+  .cv h4 img.hw{height:21px}
   .about .intro{margin-top:28px;line-height:2.2;max-width:30em}
   .cv{display:grid;gap:40px}
   .cv h4{font-family:var(--latin);font-weight:400;font-size:13px;letter-spacing:.3em;color:var(--sub);margin-bottom:12px}
-  .cv dl{display:grid;grid-template-columns:7em 1fr auto;border-top:1px solid var(--line)}
+  .cv dl{display:grid;grid-template-columns:7em 1fr;border-top:1px solid var(--line)}
+  body.editing .cv dl{grid-template-columns:7em 1fr auto}
   .cv dt,.cv dd{padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
   .cv dt{font-family:var(--latin);color:var(--sub);font-size:14px}
   .cv .x{border-bottom:1px solid var(--line);display:none}
@@ -188,7 +207,9 @@
   @media (max-width:900px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:640px){
     nav.tabs{gap:18px;font-size:14px}
-    .logo small{display:none}
+    .logo small,.logo .hw-ja{display:none}
+    .logo .hw-en{height:21px}
+    nav.tabs a img.hw{transform:scale(.88);transform-origin:center bottom}
     .slides{height:62vh}
     .grid{grid-template-columns:1fr;gap:44px}
     .about,.d-head,.d-text,.d-pair{grid-template-columns:1fr;gap:28px}
@@ -200,12 +221,15 @@
 <div class="demo-badge">デモモード：Firebase未設定のため、保存はこのブラウザ内のみです</div>
 
 <header>
-  <a class="logo" data-go="home">YASUYUKI MIYAMOTO<small>宮本泰幸</small></a>
+  <a class="logo" data-go="home" aria-label="YASUYUKI MIYAMOTO 宮本泰幸">
+    <img class="hw hw-en" src="hand/logo-en.png" alt="YASUYUKI MIYAMOTO">
+    <img class="hw hw-ja" src="hand/name-ja.png" alt="宮本泰幸">
+  </a>
   <nav class="tabs">
-    <a data-go="home">Home</a>
-    <a data-go="works">Works</a>
-    <a data-go="about">About</a>
-    <a data-go="contact">Contact</a>
+    <a data-go="home" aria-label="Home"><img class="hw" src="hand/nav-home.png" alt="Home" style="height:22px"></a>
+    <a data-go="works" aria-label="Works"><img class="hw" src="hand/nav-works.png" alt="Works" style="height:24px"></a>
+    <a data-go="about" aria-label="About"><img class="hw" src="hand/nav-about.png" alt="About" style="height:23px"></a>
+    <a data-go="contact" aria-label="Contact"><img class="hw" src="hand/nav-contact.png" alt="Contact" style="height:22px"></a>
   </nav>
 </header>
 
@@ -617,20 +641,33 @@ document.addEventListener("keydown", e => {
   f.contentWindow.postMessage({ type: "flip", dir: e.key === "ArrowRight" ? 1 : -1 }, location.origin);
 });
 
+/* 経歴の見出し → 手書き画像（一致しない見出しは文字のまま表示） */
+const HW_HEAD = { education: "hand/h-education.png", awards: "hand/h-awards.png", experience: "hand/h-experience.png", others: "hand/h-others.png" };
+const norm = t => String(t || "").trim().toLowerCase();
+
 function renderAbout() {
   const a = state.about;
   $("#v-about").innerHTML = `
     <div class="page">
-      <div class="sec-head"><h2>ABOUT</h2><span>プロフィール</span></div>
+      <div class="sec-head"><h2><img class="hw" src="hand/nav-about.png" alt="ABOUT"></h2><span>プロフィール</span></div>
       <div class="about">
         <div>
-          <div class="name">${E("span", "about.nameJa", a.nameJa, "名前")}<small>${E("span", "about.nameEn", a.nameEn, "Name")}</small></div>
+          <div class="name">
+            <span class="hw-wrap">
+              <video class="name-sign hw" src="hand/name-sign.mp4" muted playsinline autoplay preload="auto" aria-hidden="true"></video>
+              <span class="hw-text">${E("span", "about.nameJa", a.nameJa, "名前")}</span>
+            </span>
+            <span class="en hw-wrap">
+              <img class="hw" src="hand/name-en.png" alt="">
+              <small class="hw-text">${E("span", "about.nameEn", a.nameEn, "Name")}</small>
+            </span>
+          </div>
           ${E("p", "about.intro", a.intro, "自己紹介", "intro pre")}
         </div>
         <div class="cv">
           ${a.cv.map((s, si) => `
             <div>
-              <h4>${E("span", `about.cv.${si}.h`, s.h, "見出し")}</h4>
+              <h4 class="${HW_HEAD[norm(s.h)] ? "hw-wrap" : ""}">${HW_HEAD[norm(s.h)] ? `<img class="hw" src="${HW_HEAD[norm(s.h)]}" alt="">` : ""}<span class="hw-text">${E("span", `about.cv.${si}.h`, s.h, "見出し")}</span></h4>
               <dl>
                 ${s.rows.map((r, ri) => `
                   <dt>${E("span", `about.cv.${si}.rows.${ri}.k`, r.k, "年")}</dt>
