@@ -132,7 +132,8 @@
   .filters .sep{width:1px;height:14px;background:var(--line);align-self:center}
   .book-filters{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
   .book-filters .filters{margin-bottom:12px}
-  .book-filters .tools{margin-left:auto;font-family:var(--latin);font-size:13px;letter-spacing:.14em;color:var(--sub)}
+  .book-filters .book-date{margin-left:auto;font-family:var(--mincho);font-size:12px;letter-spacing:.14em;color:var(--sub)}
+  .book-filters .tools{font-family:var(--latin);font-size:13px;letter-spacing:.14em;color:var(--sub)}
   .book-filters .tools:hover{color:var(--ink)}
   .book-card .thumb img{object-fit:contain;background:var(--ph)}
   .book-page .sec-head .tools{margin-left:auto;font-family:var(--latin);font-size:13px;letter-spacing:.14em;color:var(--sub)}
@@ -454,8 +455,8 @@ function bookCard() {
   return `<article class="card book-card" data-go="works/portfolio">
     <div class="thumb">${media("book/pages/p01.webp", "Portfolio")}</div>
     <div class="meta">
-      <h3>Portfolio<small>ポートフォリオ冊子 ― ページをめくって見る</small></h3>
-      <span class="cat">BOOK</span>
+      <h3>Portfolio<small>ポートフォリオ冊子（${BOOK_DATE}）</small></h3>
+      <span class="cat">BOOK<br>2026.11</span>
     </div>
   </article>`;
 }
@@ -585,6 +586,7 @@ function renderWork(id) {
 
 /* ポートフォリオ冊子（book/ フォルダのビューアを埋め込み。開いたときに初めて読み込む） */
 const BOOK_SRC = "book/index.html";
+const BOOK_DATE = "2026年11月作成";   // 冊子を更新したらここを変更
 function renderBook(page) {
   const v = $("#v-book");
   let f = v.querySelector("iframe");
@@ -593,6 +595,7 @@ function renderBook(page) {
       <div class="page book-page">
         <div class="sec-head"><h2>WORKS</h2><span>作品</span></div>
         <div class="book-filters">${filtersHTML("portfolio")}
+          <span class="book-date">${BOOK_DATE}</span>
           <a class="tools" href="${BOOK_SRC}" target="_blank" rel="noopener">Open in new tab ↗</a>
         </div>
         <iframe class="book-frame" title="Portfolio book" allow="fullscreen" allowfullscreen
