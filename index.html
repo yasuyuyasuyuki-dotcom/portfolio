@@ -127,6 +127,17 @@
   .contact .links a{color:var(--sub)} .contact .links a:hover{color:var(--ink)}
   .contact .note{color:var(--sub);max-width:34em}
 
+  /* book (flipbook viewer in an iframe) */
+  .book-page{padding-bottom:0}
+  .book-page .sec-head{margin-bottom:8px}
+  .book-page .sec-head .tools{margin-left:auto;font-family:var(--latin);font-size:13px;letter-spacing:.14em;color:var(--sub)}
+  .book-page .sec-head .tools a:hover{color:var(--ink)}
+  .book-frame{display:block;width:100%;border:0;background:var(--bg);
+    height:clamp(380px, calc((100vw - 2 * var(--pad) - 120px) / 2.83 + 100px), calc(100vh - 170px))}
+  @media (max-width:700px){
+    .book-frame{height:clamp(300px, calc((100vw - 2 * var(--pad)) / 1.415 + 90px), calc(100vh - 150px))}
+  }
+
   footer{padding:60px var(--pad) 28px;font-family:var(--latin);font-size:12px;color:var(--sub);letter-spacing:.14em;display:flex;justify-content:space-between}
   footer .edit-entry{color:#c9c6be}
   footer .edit-entry:hover{color:var(--sub)}
@@ -188,6 +199,7 @@
   <nav class="tabs">
     <a data-go="home">Home</a>
     <a data-go="works">Works</a>
+    <a data-go="book">Book</a>
     <a data-go="about">About</a>
     <a data-go="contact">Contact</a>
   </nav>
@@ -197,6 +209,7 @@
   <section class="view" id="v-home"></section>
   <section class="view" id="v-works"></section>
   <section class="view" id="v-work"></section>
+  <section class="view" id="v-book"></section>
   <section class="view" id="v-about"></section>
   <section class="view" id="v-contact"></section>
 </main>
@@ -548,6 +561,39 @@ function renderWork(id) {
   };
 }
 
+/* ポートフォリオ冊子（book/ フォルダのビューアを埋め込み。開いたときに初めて読み込む） */
+const BOOK_SRC = "book/index.html";
+function renderBook(page) {
+  const v = $("#v-book");
+  let f = v.querySelector("iframe");
+  if (!f) {
+    v.innerHTML = `
+      <div class="page book-page">
+        <div class="sec-head"><h2>PORTFOLIO</h2><span>ポートフォリオ冊子</span>
+          <span class="tools"><a href="${BOOK_SRC}" target="_blank" rel="noopener">Open in new tab ↗</a></span>
+        </div>
+        <iframe class="book-frame" title="Portfolio book" allow="fullscreen" allowfullscreen
+          src="${BOOK_SRC}${page ? "#p" + (+page || 1) : ""}"></iframe>
+      </div>`;
+    return;
+  }
+  // 2回目以降：タブを開き直したときにサイズを合わせ直す
+  requestAnimationFrame(() => {
+    const w = f.contentWindow; if (!w) return;
+    w.postMessage({ type: "refresh" }, location.origin);
+    if (page) w.postMessage({ type: "goto", page: +page }, location.origin);
+  });
+}
+// 冊子タブ表示中は ← → キーでページをめくる
+document.addEventListener("keydown", e => {
+  if (!$("#v-book").classList.contains("on") || document.body.classList.contains("editing")) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  if (e.target.closest?.("input,textarea,[contenteditable=true],[contenteditable=plaintext-only]")) return;
+  const f = $("#v-book iframe"); if (!f?.contentWindow) return;
+  e.preventDefault();
+  f.contentWindow.postMessage({ type: "flip", dir: e.key === "ArrowRight" ? 1 : -1 }, location.origin);
+});
+
 function renderAbout() {
   const a = state.about;
   $("#v-about").innerHTML = `
@@ -612,11 +658,11 @@ function renderContact() {
 function go(h) { location.hash = h; }
 function route() {
   const [view, arg] = (location.hash.slice(1) || "home").split("/");
-  const v = ["home", "works", "work", "about", "contact"].includes(view) ? view : "home";
+  const v = ["home", "works", "work", "book", "about", "contact"].includes(view) ? view : "home";
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" ? "works" : v)));
   if (v !== "home") clearInterval(slideTimer);
-  ({ home: renderHome, works: () => renderWorks(arg || "all"), work: () => renderWork(arg),
+  ({ home: renderHome, works: () => renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
      about: renderAbout, contact: renderContact })[v]();
   applyEditable();
   window.scrollTo(0, 0);
