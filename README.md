@@ -60,7 +60,6 @@ Firebaseを設定していない状態では「デモモード」になり、ロ
 - `#works/portfolio/12`（旧 `#book/12` も可）のようにリンクすると、そのページを開いた状態で表示されます。
 
 ## 手書き文字（hand/）
-- `logo-en.png` `name-ja.png`：ヘッダーのロゴ／`nav-*.png`：メニュー／`name-en.png` `h-*.png`：Aboutの名前・経歴見出し
-- `name-sign.mp4`：Aboutを開くたびに1回再生される「宮本泰幸」の書き順動画（白背景を `mix-blend-mode:multiply` で透過）
-- 経歴の見出しが Education / Awards / Experience / Others 以外のときは文字で表示。編集者モードでは文字に戻り、編集できます
+- `logo-en.png` `name-ja.png`：ヘッダーのロゴ／`nav-*.png`：メニュー
+- `name-sign.mp4`：Aboutを開くたびに1回、等倍で再生される「宮本泰幸」の書き順動画（白背景を `mix-blend-mode:multiply` で透過）。編集者モードでは文字に戻り編集できます
 - 画像は白背景の書き出しから背景を透明化したもの。差し替えるときは同じファイル名で上書き
