@@ -39,7 +39,6 @@
   nav.tabs a.on{color:var(--ink);border-color:var(--ink)}
   .logo{display:flex;align-items:center;gap:18px}
   .logo .hw-en{height:25px}
-  .logo .hw-ja{height:27px;opacity:.75}
   nav.tabs{align-items:center}
   nav.tabs a{line-height:0;padding-bottom:6px}
   nav.tabs a img.hw{opacity:.5;transition:opacity .3s}
@@ -203,7 +202,7 @@
   @media (max-width:900px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:640px){
     nav.tabs{gap:18px;font-size:14px}
-    .logo small,.logo .hw-ja{display:none}
+    .logo small{display:none}
     .logo .hw-en{height:21px}
     nav.tabs a img.hw{transform:scale(.88);transform-origin:center bottom}
     .slides{height:62vh}
@@ -217,9 +216,8 @@
 <div class="demo-badge">デモモード：Firebase未設定のため、保存はこのブラウザ内のみです</div>
 
 <header>
-  <a class="logo" data-go="home" aria-label="YASUYUKI MIYAMOTO 宮本泰幸">
+  <a class="logo" data-go="home" aria-label="YASUYUKI MIYAMOTO">
     <img class="hw hw-en" src="hand/logo-en.png" alt="YASUYUKI MIYAMOTO">
-    <img class="hw hw-ja" src="hand/name-ja.png" alt="宮本泰幸">
   </a>
   <nav class="tabs">
     <a data-go="home" aria-label="Home"><img class="hw" src="hand/nav-home.png" alt="Home" style="height:22px"></a>
