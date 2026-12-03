@@ -781,6 +781,9 @@ function renderAbout() {
         </div>
       </div>
     </div>`;
+  // 手書きの名前動画は 80% の速さで再生
+  const sign = document.querySelector("#v-about video.name-sign");
+  if (sign) { sign.defaultPlaybackRate = 0.8; sign.playbackRate = 0.8; sign.addEventListener("loadedmetadata", () => { sign.playbackRate = 0.8; }); }
   document.querySelectorAll("[data-addrow]").forEach(b => b.onclick = () => { a.cv[+b.dataset.addrow].rows.push({ k: "", v: "" }); markDirty(); renderAbout(); });
   document.querySelectorAll("[data-delrow]").forEach(b => b.onclick = () => { const [s, r] = b.dataset.delrow.split(".").map(Number); a.cv[s].rows.splice(r, 1); markDirty(); renderAbout(); });
   document.querySelectorAll("[data-delsec]").forEach(b => b.onclick = () => { if (confirm("この項目を削除しますか？")) { a.cv.splice(+b.dataset.delsec, 1); markDirty(); renderAbout(); } });
