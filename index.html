@@ -375,6 +375,14 @@ if (!DEMO) {
 } else {
   try { const d = localStorage.getItem("portfolio-demo"); if (d) state = JSON.parse(d); } catch (e) {}
 }
+// 画像欄が空の作品には、images/ に置いたメインカットを使う（編集者モードで画像を入れて保存すればそちらが優先）
+const DEFAULT_IMAGES = {
+  "the-view-from-the-water": ["images/the-view-from-the-water/01.webp"],
+  "utsuwa-no-minato": ["images/utsuwa-no-minato/01.webp"],
+  "work-mx4s160f": ["images/a-man/01.webp"],
+  "work-mx4s8s8g": ["images/chinden-to-sosei/01.webp"]
+};
+for (const w of state.works || []) if (!w.images?.length && DEFAULT_IMAGES[w.id]) w.images = [...DEFAULT_IMAGES[w.id]];
 
 async function save() {
   try {
