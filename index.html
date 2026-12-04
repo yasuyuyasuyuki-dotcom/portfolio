@@ -816,7 +816,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* Topic：日記のような記事。state.topics = [{ id, date, tag, title, body, images[], draft }] */
-const TOPIC_FILTERS = [["all", "All"], ["diary", "Diary"], ["note", "note"], ["news", "News"]];
+const TOPIC_FILTERS = [["news", "News"], ["note", "note"]];
 // note の記事（/api/note がRSSを読んで返す）。1回だけ取りに行く
 let noteCache = null, noteLoading = false;
 function loadNote() {
@@ -828,8 +828,9 @@ function loadNote() {
     .catch(e => { console.warn("note", e); noteCache = { user: u, items: [], error: true }; })
     .finally(() => { noteLoading = false; if ($("#v-topic").classList.contains("on")) { renderTopic(currentTopicFilter); applyEditable(); } });
 }
-let currentTopicFilter = "all";
-function renderTopic(filter = "all") {
+let currentTopicFilter = "news";
+function renderTopic(filter) {
+  if (!TOPIC_FILTERS.some(f => f[0] === filter)) filter = "news";
   currentTopicFilter = filter;
   loadNote();
   const editing = document.body.classList.contains("editing");
@@ -838,7 +839,7 @@ function renderTopic(filter = "all") {
     ...state.topics.filter(t => editing || !t.draft).map(t => ({ kind: "diary", date: t.date, t })),
     ...noteItems.map(n => ({ kind: "note", date: n.date, n })),
     ...state.news.map((n, i) => ({ kind: "news", date: n.date, n, i }))
-  ].filter(x => filter === "all" || x.kind === filter)
+  ].filter(x => x.kind === filter)
    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const row = x => {
     if (x.kind === "news") {
@@ -866,12 +867,11 @@ function renderTopic(filter = "all") {
   };
   $("#v-topic").innerHTML = `
     <div class="page">
-      <div class="sec-head"><h2>TOPIC</h2><span>日々のこと・お知らせ</span></div>
+      <div class="sec-head"><h2>TOPIC</h2></div>
       <nav class="filters">${TOPIC_FILTERS.filter(([k]) => k !== "note" || (state.noteUser || "").trim()).map(([k, l]) =>
-        `<a data-go="topic${k === "all" ? "" : "/" + k}" class="${k === filter ? "on" : ""}">${l}</a>`).join("")}</nav>
+        `<a data-go="topic/${k}" class="${k === filter ? "on" : ""}">${l}</a>`).join("")}</nav>
       <div class="ed-panel ed-only" style="margin-bottom:28px">
         <div class="ed-row">
-          <button class="ed-btn" id="addTopic">＋ 記事を書く</button>
           <button class="ed-btn" id="addNews">＋ お知らせを追加</button>
         </div>
         <label style="max-width:420px">noteのユーザー名（note.com/〇〇 の〇〇。空欄なら連携しません）
@@ -1015,13 +1015,14 @@ function route() {
   if (view === "works" && arg === "portfolio") { view = "book"; arg = sub; }   // 冊子はWorksの中   // 冊子はWorksの中
   if (view === "contact") { view = "about"; arg = "contact"; }   // Contact は About の中
   if (view === "news") { view = "topic"; arg = "news"; }   // News は Topic の中
+  if (view === "topic" && (arg === "all" || arg === "diary")) arg = "news";
   if (view === "topic" && arg && !TOPIC_FILTERS.some(f => f[0] === arg)) view = "post";   // 記事ページは #topic/<id>
   const v = ["home", "works", "work", "book", "topic", "post", "about"].includes(view) ? view : "home";
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" || v === "book" ? "works" : v === "post" ? "topic" : v)));
   if (v !== "home") clearInterval(slideTimer);
   ({ home: renderHome, works: () => renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
-     topic: () => renderTopic(arg || "all"), post: () => renderPost(arg), about: renderAbout })[v]();
+     topic: () => renderTopic(arg), post: () => renderPost(arg), about: renderAbout })[v]();
   applyEditable();
   if (v === "about" && arg === "contact") requestAnimationFrame(() => $("#contact")?.scrollIntoView());
   else window.scrollTo(0, 0);
