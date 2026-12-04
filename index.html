@@ -137,6 +137,22 @@
   .cv dt{font-family:var(--latin);color:var(--sub);font-size:14px}
   .cv .x{border-bottom:1px solid var(--line);display:none}
 
+  /* topic */
+  .topics{display:grid;gap:0;border-top:1px solid var(--line)}
+  .t-item{display:grid;grid-template-columns:240px 1fr;gap:32px;padding:28px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:start}
+  .t-item.noimg{grid-template-columns:1fr}
+  .t-item .thumb{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ph)}
+  .t-meta{font-family:var(--latin);font-size:13px;letter-spacing:.14em;color:var(--sub);display:flex;gap:16px;flex-wrap:wrap}
+  .t-item h3{font-family:var(--mincho);font-weight:400;font-size:20px;letter-spacing:.08em;line-height:1.6;margin:8px 0 10px}
+  .t-item p{font-size:13px;line-height:2;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .t-item .draft,.post .draft{color:#b33;font-size:11px;letter-spacing:.1em}
+  .post{max-width:760px;margin:0 auto}
+  .post h2{font-family:var(--mincho);font-weight:400;font-size:clamp(22px,3vw,32px);letter-spacing:.08em;line-height:1.6;margin:12px 0 40px}
+  .post .p-body{font-size:15px;line-height:2.3}
+  .post .p-imgs{display:grid;gap:28px;margin:40px 0}
+  .post .p-imgs img{height:auto;object-fit:contain}
+  .post .p-imgs figcaption{font-size:12px;color:var(--sub);margin-top:8px;letter-spacing:.06em}
+  @media (max-width:640px){ .t-item{grid-template-columns:1fr;gap:16px} }
   /* news */
   .news{list-style:none;border-top:1px solid var(--line)}
   .news li{display:grid;grid-template-columns:8.5em 7.5em 1fr auto;gap:8px 24px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
@@ -147,6 +163,7 @@
   @media (max-width:640px){ .news li{grid-template-columns:auto 1fr;gap:4px 16px} .news .body{grid-column:1/-1} }
   /* contact */
   .contact{display:grid;gap:40px;padding-top:30px}
+  .about-contact{margin-top:96px}
   .contact .mail{font-family:var(--latin);font-size:clamp(24px,3.6vw,46px);letter-spacing:.04em;width:max-content;max-width:100%;border-bottom:1px solid var(--line)}
   .contact .links{display:flex;gap:16px 32px;flex-wrap:wrap;font-family:var(--latin);letter-spacing:.14em}
   .contact .links a{color:var(--sub)} .contact .links a:hover{color:var(--ink)}
@@ -248,9 +265,9 @@
   <nav class="tabs">
     <a data-go="home" aria-label="Home"><img class="hw" src="hand/nav-home.png" alt="Home" style="height:22px"></a>
     <a data-go="works" aria-label="Works"><img class="hw" src="hand/nav-works.png" alt="Works" style="height:24px"></a>
+    <a data-go="topic" aria-label="Topic" class="nav-txt">Topic</a>
     <a data-go="news" aria-label="News" class="nav-txt">News</a>
     <a data-go="about" aria-label="About"><img class="hw" src="hand/nav-about.png" alt="About" style="height:23px"></a>
-    <a data-go="contact" aria-label="Contact"><img class="hw" src="hand/nav-contact.png" alt="Contact" style="height:22px"></a>
   </nav>
 </header>
 
@@ -259,9 +276,10 @@
   <section class="view" id="v-works"></section>
   <section class="view" id="v-work"></section>
   <section class="view" id="v-book"></section>
+  <section class="view" id="v-topic"></section>
+  <section class="view" id="v-post"></section>
   <section class="view" id="v-news"></section>
   <section class="view" id="v-about"></section>
-  <section class="view" id="v-contact"></section>
 </main>
 
 <footer>
@@ -348,6 +366,7 @@ const DEFAULT_CONTENT = {
       text: "得した差額を記録すると、豚の貯金箱のキャラクターが育っていく節約アプリ。月ごとにキャラクターが図鑑に登録される。",
       images: [], url: "https://chiritsumo-buta.vercel.app/" }
   ],
+  topics: [],
   news: [
     { date: "2026.12.03", tag: "works", text: "4作品（水のまなざし／うつわの湊／A man／沈殿と蘇生のダイナミズム）にメインカットを追加しました。" },
     { date: "2026.11.18", tag: "info", text: "ポートフォリオサイトを公開しました。" }
@@ -425,6 +444,7 @@ for (const w of state.works || []) {
    ・既存の作品に新しい画像 →「画像を追加しました」
    をお知らせの先頭に足す。newsSeen は告知済みの作品ID。 */
 if (!Array.isArray(state.news)) state.news = [];
+if (!Array.isArray(state.topics)) state.topics = [];
 if (!Array.isArray(state.newsSeen)) state.newsSeen = state.works.map(w => w.id);
 let savedImages = {};
 const snapshotImages = () => { savedImages = Object.fromEntries(state.works.map(w => [w.id, [...(w.images || [])]])); };
@@ -797,6 +817,73 @@ document.addEventListener("keydown", e => {
   f.contentWindow.postMessage({ type: "flip", dir: e.key === "ArrowRight" ? 1 : -1 }, location.origin);
 });
 
+/* Topic：日記のような記事。state.topics = [{ id, date, tag, title, body, images[], draft }] */
+function renderTopic() {
+  const editing = document.body.classList.contains("editing");
+  const list = state.topics.filter(t => editing || !t.draft);
+  $("#v-topic").innerHTML = `
+    <div class="page">
+      <div class="sec-head"><h2>TOPIC</h2><span>日々のこと</span></div>
+      <div class="ed-row ed-only" style="margin-bottom:16px"><button class="ed-btn" id="addTopic">＋ 記事を書く</button></div>
+      <div class="topics">
+        ${list.map(t => {
+          const excerpt = (t.body || "").replace(/\s+/g, " ").slice(0, 140);
+          return `<article class="t-item ${t.images?.[0] ? "" : "noimg"}" data-go="topic/${t.id}">
+            ${t.images?.[0] ? `<div class="thumb">${media(t.images[0], t.title)}</div>` : ""}
+            <div>
+              <div class="t-meta"><span>${esc(t.date)}</span>${t.tag ? `<span>${esc(t.tag)}</span>` : ""}${t.draft ? `<span class="draft">下書き（非公開）</span>` : ""}</div>
+              <h3>${esc(t.title) || "無題"}</h3>
+              <p>${esc(excerpt)}</p>
+            </div>
+          </article>`; }).join("")}
+      </div>
+      ${list.length ? "" : `<p class="empty">まだ記事はありません</p>`}
+    </div>`;
+  const add = $("#addTopic");
+  if (add) add.onclick = () => {
+    const id = "t-" + Date.now().toString(36);
+    state.topics.unshift({ id, date: today(), tag: "", title: "", body: "", images: [], draft: true });
+    markDirty(); go("topic/" + id);
+  };
+}
+function renderPost(id) {
+  const i = state.topics.findIndex(t => t.id === id);
+  const editing = document.body.classList.contains("editing");
+  if (i < 0 || (state.topics[i].draft && !editing)) return go("topic");
+  const t = state.topics[i], P = `topics.${i}`, img = t.images || [];
+  const pub = state.topics.filter(x => editing || !x.draft), k = pub.indexOf(t);
+  const newer = pub[k - 1], older = pub[k + 1];
+  $("#v-post").innerHTML = `
+    <div class="page">
+      <a class="back" data-go="topic">← Topic</a>
+      <div class="ed-panel ed-only" style="margin-bottom:40px">
+        <h5>記事の設定</h5>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tpDraft" ${t.draft ? "checked" : ""} style="width:auto">下書き（チェックを外して保存すると公開されます）</label>
+        <label>画像（1行に1つ。images/フォルダのパス、または画像URL。1枚目が一覧のサムネイルになります）
+          <textarea id="tpImgs" placeholder="images/topic/oyatsu-01.webp">${esc(img.join("\n"))}</textarea>
+        </label>
+        <div class="ed-row"><button class="ed-btn danger" id="tpDel">この記事を削除</button></div>
+      </div>
+      <article class="post">
+        <div class="t-meta">${E("span", `${P}.date`, t.date, "2026.01.01")}${E("span", `${P}.tag`, t.tag, "タグ（例：best of 研究室おやつ）")}${t.draft ? `<span class="draft">下書き（非公開）</span>` : ""}</div>
+        <h2>${E("span", `${P}.title`, t.title, "タイトル")}</h2>
+        ${img[0] ? `<div class="p-imgs"><figure><img src="${esc(img[0])}" alt="${esc(t.title)}" loading="lazy"></figure></div>` : ""}
+        ${E("div", `${P}.body`, t.body, "本文", "p-body pre")}
+        ${img.length > 1 ? `<div class="p-imgs">${img.slice(1).map(src => `<figure><img src="${esc(src)}" alt="" loading="lazy"></figure>`).join("")}</div>` : ""}
+      </article>
+      <div class="d-nav" style="max-width:760px;margin:64px auto 0">
+        ${newer ? `<button data-go="topic/${newer.id}">← ${esc(newer.title) || "無題"}</button>` : "<span></span>"}
+        ${older ? `<button data-go="topic/${older.id}">${esc(older.title) || "無題"} →</button>` : "<span></span>"}
+      </div>
+    </div>`;
+  $("#tpDraft").onchange = e => { t.draft = e.target.checked; markDirty(); renderPost(t.id); applyEditable(); };
+  $("#tpImgs").onchange = e => { t.images = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); markDirty(); renderPost(t.id); applyEditable(); };
+  $("#tpDel").onclick = () => {
+    if (!confirm(`「${t.title || "無題"}」を削除しますか？`)) return;
+    state.topics.splice(i, 1); markDirty(); go("topic");
+  };
+}
+
 function renderNews() {
   const list = state.news;
   $("#v-news").innerHTML = `
@@ -857,7 +944,9 @@ function renderAbout() {
           <div class="ed-only"><button class="ed-btn" id="addSec">＋ 項目を追加</button></div>
         </div>
       </div>
+      ${contactHTML()}
     </div>`;
+  bindContact(() => { renderAbout(); applyEditable(); });
   // 手書きの名前動画は 80% の速さで再生
   const sign = document.querySelector("#v-about video.name-sign");
   if (sign) { sign.defaultPlaybackRate = 0.8; sign.playbackRate = 0.8; sign.addEventListener("loadedmetadata", () => { sign.playbackRate = 0.8; }); }
@@ -867,10 +956,11 @@ function renderAbout() {
   const as = $("#addSec"); if (as) as.onclick = () => { a.cv.push({ h: "NEW", rows: [{ k: "", v: "" }] }); markDirty(); renderAbout(); };
 }
 
-function renderContact() {
+// Contact は About ページの下に表示
+function contactHTML() {
   const c = state.contact;
-  $("#v-contact").innerHTML = `
-    <div class="page">
+  return `
+      <div class="about-contact" id="contact">
       <div class="sec-head"><h2>CONTACT</h2><span>お問い合わせ</span></div>
       <div class="contact">
         ${E("p", "contact.note", c.note, "メッセージ", "note pre")}
@@ -885,9 +975,12 @@ function renderContact() {
           <button class="ed-btn ed-only" id="addLink">＋ リンクを追加</button>
         </div>
       </div>
-    </div>`;
-  document.querySelectorAll("[data-dellink]").forEach(b => b.onclick = () => { c.links.splice(+b.dataset.dellink, 1); markDirty(); renderContact(); });
-  const al = $("#addLink"); if (al) al.onclick = () => { c.links.push({ label: "", url: "" }); markDirty(); renderContact(); };
+      </div>`;
+}
+function bindContact(rerender) {
+  const c = state.contact;
+  document.querySelectorAll("[data-dellink]").forEach(b => b.onclick = () => { c.links.splice(+b.dataset.dellink, 1); markDirty(); rerender(); });
+  const al = $("#addLink"); if (al) al.onclick = () => { c.links.push({ label: "", url: "" }); markDirty(); rerender(); };
 }
 
 /* =========================================================
@@ -897,14 +990,17 @@ function go(h) { location.hash = h; }
 function route() {
   let [view, arg, sub] = (location.hash.slice(1) || "home").split("/");
   if (view === "works" && arg === "portfolio") { view = "book"; arg = sub; }   // 冊子はWorksの中   // 冊子はWorksの中
-  const v = ["home", "works", "work", "book", "news", "about", "contact"].includes(view) ? view : "home";
+  if (view === "contact") { view = "about"; arg = "contact"; }   // Contact は About の中
+  if (view === "topic" && arg) view = "post";   // 記事ページは #topic/<id>
+  const v = ["home", "works", "work", "book", "topic", "post", "news", "about"].includes(view) ? view : "home";
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
-  document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" || v === "book" ? "works" : v)));
+  document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" || v === "book" ? "works" : v === "post" ? "topic" : v)));
   if (v !== "home") clearInterval(slideTimer);
   ({ home: renderHome, works: () => renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
-     news: renderNews, about: renderAbout, contact: renderContact })[v]();
+     topic: renderTopic, post: () => renderPost(arg), news: renderNews, about: renderAbout })[v]();
   applyEditable();
-  window.scrollTo(0, 0);
+  if (v === "about" && arg === "contact") requestAnimationFrame(() => $("#contact")?.scrollIntoView());
+  else window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
 document.addEventListener("click", e => {
