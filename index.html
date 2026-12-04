@@ -125,6 +125,7 @@
 
   /* about */
   .about{display:grid;grid-template-columns:5fr 7fr;gap:64px}
+  .about .portrait{display:block;height:auto;max-width:100%;mix-blend-mode:multiply;margin:22px 0 28px -6px}
   .about .name{font-family:var(--mincho);font-size:clamp(26px,3vw,36px);letter-spacing:.2em;line-height:1.4}
   .about .name small{display:block;font-family:var(--latin);font-size:15px;letter-spacing:.24em;color:var(--sub);margin-top:6px}
   .about .name-sign{display:block;width:min(340px,100%);height:auto;aspect-ratio:720/344;mix-blend-mode:multiply;margin:-24px 0 2px -14px;pointer-events:none}
@@ -946,6 +947,7 @@ function renderPost(id) {
 }
 
 
+const PORTRAIT_W = 150;   // Aboutの似顔絵の幅(px)
 function renderAbout() {
   const a = state.about;
   $("#v-about").innerHTML = `
@@ -960,6 +962,7 @@ function renderAbout() {
             </span>
             <small>${E("span", "about.nameEn", a.nameEn, "Name")}</small>
           </div>
+          <img class="portrait" src="hand/portrait.png" alt="似顔絵" style="width:${PORTRAIT_W}px">
           ${E("p", "about.intro", a.intro, "自己紹介", "intro pre")}
         </div>
         <div class="cv">
