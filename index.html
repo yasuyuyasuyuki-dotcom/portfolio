@@ -138,7 +138,14 @@
   .cv .x{border-bottom:1px solid var(--line);display:none}
 
   /* topic */
-  .topics{display:grid;gap:0;border-top:1px solid var(--line)}
+  .topics{list-style:none;display:grid;gap:0;border-top:1px solid var(--line)}
+  .t-meta .kind{text-transform:none}
+  .t-news{display:grid;grid-template-columns:8.5em 7.5em 1fr auto;gap:8px 24px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
+  .t-news .date{font-family:var(--latin);letter-spacing:.12em;color:var(--sub);font-size:13px}
+  .t-news .tag{font-family:var(--latin);font-size:13px;letter-spacing:.14em;color:var(--sub)}
+  .t-news .body{font-size:14px;line-height:1.9}
+  .t-news .body a.more{font-family:var(--latin);letter-spacing:.12em;color:var(--sub);margin-left:10px;white-space:nowrap} .t-news .body a.more:hover{color:var(--ink)}
+  @media (max-width:640px){ .t-news{grid-template-columns:auto 1fr;gap:4px 16px} .t-news .body{grid-column:1/-1} }
   .t-item{display:grid;grid-template-columns:240px 1fr;gap:32px;padding:28px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:start}
   .t-item.noimg{grid-template-columns:1fr}
   .t-item .thumb{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ph)}
@@ -153,14 +160,6 @@
   .post .p-imgs img{height:auto;object-fit:contain}
   .post .p-imgs figcaption{font-size:12px;color:var(--sub);margin-top:8px;letter-spacing:.06em}
   @media (max-width:640px){ .t-item{grid-template-columns:1fr;gap:16px} }
-  /* news */
-  .news{list-style:none;border-top:1px solid var(--line)}
-  .news li{display:grid;grid-template-columns:8.5em 7.5em 1fr auto;gap:8px 24px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
-  .news .date{font-family:var(--latin);letter-spacing:.12em;color:var(--sub);font-size:14px}
-  .news .tag{font-family:var(--latin);font-size:11px;letter-spacing:.16em;color:var(--sub);text-transform:uppercase}
-  .news .body{font-size:14px;line-height:1.9}
-  .news .body a.more{font-family:var(--latin);letter-spacing:.12em;color:var(--sub);margin-left:10px;white-space:nowrap} .news .body a.more:hover{color:var(--ink)}
-  @media (max-width:640px){ .news li{grid-template-columns:auto 1fr;gap:4px 16px} .news .body{grid-column:1/-1} }
   /* contact */
   .contact{display:grid;gap:40px;padding-top:30px}
   .about-contact{margin-top:96px}
@@ -266,7 +265,6 @@
     <a data-go="home" aria-label="Home"><img class="hw" src="hand/nav-home.png" alt="Home" style="height:22px"></a>
     <a data-go="works" aria-label="Works"><img class="hw" src="hand/nav-works.png" alt="Works" style="height:24px"></a>
     <a data-go="topic" aria-label="Topic" class="nav-txt">Topic</a>
-    <a data-go="news" aria-label="News" class="nav-txt">News</a>
     <a data-go="about" aria-label="About"><img class="hw" src="hand/nav-about.png" alt="About" style="height:23px"></a>
   </nav>
 </header>
@@ -278,7 +276,6 @@
   <section class="view" id="v-book"></section>
   <section class="view" id="v-topic"></section>
   <section class="view" id="v-post"></section>
-  <section class="view" id="v-news"></section>
   <section class="view" id="v-about"></section>
 </main>
 
@@ -475,7 +472,7 @@ async function save() {
     if (DEMO) { try { localStorage.setItem("portfolio-demo", JSON.stringify(state)); } catch (e) {} }
     else await fb.save(state);
     dirty = false; snapshotImages(); updateSaveState(); toast("保存しました");
-    if (document.getElementById("v-news").classList.contains("on")) route();
+    if (document.getElementById("v-topic").classList.contains("on")) route();
   } catch (e) { console.error(e); toast("保存できませんでした（権限を確認してください）"); }
 }
 
@@ -818,27 +815,77 @@ document.addEventListener("keydown", e => {
 });
 
 /* Topic：日記のような記事。state.topics = [{ id, date, tag, title, body, images[], draft }] */
-function renderTopic() {
+const TOPIC_FILTERS = [["all", "All"], ["diary", "Diary"], ["note", "note"], ["news", "News"]];
+// note の記事（/api/note がRSSを読んで返す）。1回だけ取りに行く
+let noteCache = null, noteLoading = false;
+function loadNote() {
+  const u = (state.noteUser || "").trim();
+  if (!u || noteLoading || (noteCache && noteCache.user === u)) return;
+  noteLoading = true;
+  fetch(`/api/note?user=${encodeURIComponent(u)}`).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => { noteCache = { user: u, items: d.items || [] }; })
+    .catch(e => { console.warn("note", e); noteCache = { user: u, items: [], error: true }; })
+    .finally(() => { noteLoading = false; if ($("#v-topic").classList.contains("on")) { renderTopic(currentTopicFilter); applyEditable(); } });
+}
+let currentTopicFilter = "all";
+function renderTopic(filter = "all") {
+  currentTopicFilter = filter;
+  loadNote();
   const editing = document.body.classList.contains("editing");
-  const list = state.topics.filter(t => editing || !t.draft);
+  const noteItems = noteCache && noteCache.user === (state.noteUser || "").trim() ? noteCache.items : [];
+  const items = [
+    ...state.topics.filter(t => editing || !t.draft).map(t => ({ kind: "diary", date: t.date, t })),
+    ...noteItems.map(n => ({ kind: "note", date: n.date, n })),
+    ...state.news.map((n, i) => ({ kind: "news", date: n.date, n, i }))
+  ].filter(x => filter === "all" || x.kind === filter)
+   .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const row = x => {
+    if (x.kind === "news") {
+      const n = x.n, w = n.work && state.works.find(y => y.id === n.work);
+      return `<li class="t-news">
+        ${E("span", `news.${x.i}.date`, n.date, "2026.01.01", "date")}
+        <span class="tag">News</span>
+        <div class="body">${E("span", `news.${x.i}.text`, n.text, "本文", "pre")}
+          ${w ? ` <a data-go="work/${w.id}" class="more">View →</a>` : ""}</div>
+        <button class="ed-btn danger ed-only" data-delnews="${x.i}" style="padding:1px 8px">×</button>
+      </li>`;
+    }
+    const isNote = x.kind === "note", d = isNote ? x.n : x.t;
+    const img = isNote ? d.image : d.images?.[0];
+    const excerpt = isNote ? d.excerpt : (d.body || "").replace(/\s+/g, " ").slice(0, 140);
+    const attrs = isNote ? `data-href="${esc(d.url)}"` : `data-go="topic/${d.id}"`;
+    return `<li class="t-item ${img ? "" : "noimg"}" ${attrs}>
+      ${img ? `<div class="thumb">${isNote ? `<div class="media"><img src="${esc(img)}" alt="" loading="lazy"></div>` : media(img, d.title)}</div>` : ""}
+      <div>
+        <div class="t-meta"><span>${esc(d.date)}</span><span class="kind">${isNote ? "note ↗" : "Diary"}</span>${!isNote && d.tag ? `<span>${esc(d.tag)}</span>` : ""}${!isNote && d.draft ? `<span class="draft">下書き（非公開）</span>` : ""}</div>
+        <h3>${esc(d.title) || "無題"}</h3>
+        <p>${esc(excerpt)}</p>
+      </div>
+    </li>`;
+  };
   $("#v-topic").innerHTML = `
     <div class="page">
-      <div class="sec-head"><h2>TOPIC</h2><span>日々のこと</span></div>
-      <div class="ed-row ed-only" style="margin-bottom:16px"><button class="ed-btn" id="addTopic">＋ 記事を書く</button></div>
-      <div class="topics">
-        ${list.map(t => {
-          const excerpt = (t.body || "").replace(/\s+/g, " ").slice(0, 140);
-          return `<article class="t-item ${t.images?.[0] ? "" : "noimg"}" data-go="topic/${t.id}">
-            ${t.images?.[0] ? `<div class="thumb">${media(t.images[0], t.title)}</div>` : ""}
-            <div>
-              <div class="t-meta"><span>${esc(t.date)}</span>${t.tag ? `<span>${esc(t.tag)}</span>` : ""}${t.draft ? `<span class="draft">下書き（非公開）</span>` : ""}</div>
-              <h3>${esc(t.title) || "無題"}</h3>
-              <p>${esc(excerpt)}</p>
-            </div>
-          </article>`; }).join("")}
+      <div class="sec-head"><h2>TOPIC</h2><span>日々のこと・お知らせ</span></div>
+      <nav class="filters">${TOPIC_FILTERS.filter(([k]) => k !== "note" || (state.noteUser || "").trim()).map(([k, l]) =>
+        `<a data-go="topic${k === "all" ? "" : "/" + k}" class="${k === filter ? "on" : ""}">${l}</a>`).join("")}</nav>
+      <div class="ed-panel ed-only" style="margin-bottom:28px">
+        <div class="ed-row">
+          <button class="ed-btn" id="addTopic">＋ 記事を書く</button>
+          <button class="ed-btn" id="addNews">＋ お知らせを追加</button>
+        </div>
+        <label style="max-width:420px">noteのユーザー名（note.com/〇〇 の〇〇。空欄なら連携しません）
+          <input id="noteUser" value="${esc(state.noteUser || "")}" placeholder="例：yasuyuki_m">
+        </label>
+        <span class="ed-hint">noteの記事は自動で読み込まれ、クリックするとnoteで開きます（反映まで最大30分ほどかかります）。作品や画像の追加は、保存したときに自動でNewsに載ります。</span>
+        ${noteCache?.error ? `<span style="color:#b33">noteの記事を読み込めませんでした。ユーザー名を確認してください。</span>` : ""}
       </div>
-      ${list.length ? "" : `<p class="empty">まだ記事はありません</p>`}
+      <ul class="topics">${items.map(row).join("")}</ul>
+      ${items.length ? "" : `<p class="empty">${noteLoading ? "読み込み中…" : "まだ記事はありません"}</p>`}
     </div>`;
+  document.querySelectorAll("#v-topic [data-href]").forEach(el => el.onclick = () => window.open(el.dataset.href, "_blank", "noopener"));
+  document.querySelectorAll("[data-delnews]").forEach(b => b.onclick = () => { state.news.splice(+b.dataset.delnews, 1); markDirty(); renderTopic(filter); applyEditable(); });
+  const an = $("#addNews"); if (an) an.onclick = () => { state.news.unshift({ date: today(), tag: "info", text: "" }); markDirty(); renderTopic(filter); applyEditable(); };
+  const nu = $("#noteUser"); if (nu) nu.onchange = e => { state.noteUser = e.target.value.trim().replace(/^@/, "").replace(/^https?:\/\/note\.com\//, "").replace(/\/.*$/, ""); markDirty(); noteCache = null; renderTopic(filter); applyEditable(); };
   const add = $("#addTopic");
   if (add) add.onclick = () => {
     const id = "t-" + Date.now().toString(36);
@@ -884,31 +931,6 @@ function renderPost(id) {
   };
 }
 
-function renderNews() {
-  const list = state.news;
-  $("#v-news").innerHTML = `
-    <div class="page">
-      <div class="sec-head"><h2>NEWS</h2><span>お知らせ</span></div>
-      <div class="ed-row ed-only" style="margin-bottom:16px">
-        <button class="ed-btn" id="addNews">＋ お知らせを追加</button>
-        <span class="ed-hint">作品の追加や画像の追加は、保存したときに自動でここに載ります。日付・本文は書き換えられます。</span>
-      </div>
-      <ul class="news">
-        ${list.map((n, i) => {
-          const w = n.work && state.works.find(x => x.id === n.work);
-          return `<li>
-            ${E("span", `news.${i}.date`, n.date, "2026.01.01", "date")}
-            ${E("span", `news.${i}.tag`, n.tag, "info", "tag")}
-            <div class="body">${E("span", `news.${i}.text`, n.text, "本文", "pre")}
-              ${w ? ` <a data-go="work/${w.id}" class="more">View →</a>` : ""}</div>
-            <button class="ed-btn danger ed-only" data-delnews="${i}" style="padding:1px 8px">×</button>
-          </li>`; }).join("")}
-      </ul>
-      ${list.length ? "" : `<p class="empty">まだお知らせはありません</p>`}
-    </div>`;
-  document.querySelectorAll("[data-delnews]").forEach(b => b.onclick = () => { list.splice(+b.dataset.delnews, 1); markDirty(); renderNews(); applyEditable(); });
-  const an = $("#addNews"); if (an) an.onclick = () => { list.unshift({ date: today(), tag: "info", text: "" }); markDirty(); renderNews(); applyEditable(); };
-}
 
 function renderAbout() {
   const a = state.about;
@@ -991,13 +1013,14 @@ function route() {
   let [view, arg, sub] = (location.hash.slice(1) || "home").split("/");
   if (view === "works" && arg === "portfolio") { view = "book"; arg = sub; }   // 冊子はWorksの中   // 冊子はWorksの中
   if (view === "contact") { view = "about"; arg = "contact"; }   // Contact は About の中
-  if (view === "topic" && arg) view = "post";   // 記事ページは #topic/<id>
-  const v = ["home", "works", "work", "book", "topic", "post", "news", "about"].includes(view) ? view : "home";
+  if (view === "news") { view = "topic"; arg = "news"; }   // News は Topic の中
+  if (view === "topic" && arg && !TOPIC_FILTERS.some(f => f[0] === arg)) view = "post";   // 記事ページは #topic/<id>
+  const v = ["home", "works", "work", "book", "topic", "post", "about"].includes(view) ? view : "home";
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" || v === "book" ? "works" : v === "post" ? "topic" : v)));
   if (v !== "home") clearInterval(slideTimer);
   ({ home: renderHome, works: () => renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
-     topic: renderTopic, post: () => renderPost(arg), news: renderNews, about: renderAbout })[v]();
+     topic: () => renderTopic(arg || "all"), post: () => renderPost(arg), about: renderAbout })[v]();
   applyEditable();
   if (v === "about" && arg === "contact") requestAnimationFrame(() => $("#contact")?.scrollIntoView());
   else window.scrollTo(0, 0);
