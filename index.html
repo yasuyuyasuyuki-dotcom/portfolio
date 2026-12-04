@@ -43,6 +43,9 @@
   nav.tabs a{line-height:0;padding-bottom:6px}
   nav.tabs a img.hw{opacity:.5;transition:opacity .3s}
   nav.tabs a:hover img.hw,nav.tabs a.on img.hw{opacity:1}
+  /* 手書き画像がまだない項目（News）は文字で表示 */
+  nav.tabs a.nav-txt{line-height:1;font-size:17px;letter-spacing:.06em;color:var(--ink);opacity:.5;transition:opacity .3s}
+  nav.tabs a.nav-txt:hover,nav.tabs a.nav-txt.on{opacity:1}
 
   main{flex:1}
   .view{display:none;animation:fade .6s ease}
@@ -134,6 +137,14 @@
   .cv dt{font-family:var(--latin);color:var(--sub);font-size:14px}
   .cv .x{border-bottom:1px solid var(--line);display:none}
 
+  /* news */
+  .news{list-style:none;border-top:1px solid var(--line)}
+  .news li{display:grid;grid-template-columns:8.5em 7.5em 1fr auto;gap:8px 24px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
+  .news .date{font-family:var(--latin);letter-spacing:.12em;color:var(--sub);font-size:14px}
+  .news .tag{font-family:var(--latin);font-size:11px;letter-spacing:.16em;color:var(--sub);text-transform:uppercase}
+  .news .body{font-size:14px;line-height:1.9}
+  .news .body a.more{font-family:var(--latin);letter-spacing:.12em;color:var(--sub);margin-left:10px;white-space:nowrap} .news .body a.more:hover{color:var(--ink)}
+  @media (max-width:640px){ .news li{grid-template-columns:auto 1fr;gap:4px 16px} .news .body{grid-column:1/-1} }
   /* contact */
   .contact{display:grid;gap:40px;padding-top:30px}
   .contact .mail{font-family:var(--latin);font-size:clamp(24px,3.6vw,46px);letter-spacing:.04em;width:max-content;max-width:100%;border-bottom:1px solid var(--line)}
@@ -237,6 +248,7 @@
   <nav class="tabs">
     <a data-go="home" aria-label="Home"><img class="hw" src="hand/nav-home.png" alt="Home" style="height:22px"></a>
     <a data-go="works" aria-label="Works"><img class="hw" src="hand/nav-works.png" alt="Works" style="height:24px"></a>
+    <a data-go="news" aria-label="News" class="nav-txt">News</a>
     <a data-go="about" aria-label="About"><img class="hw" src="hand/nav-about.png" alt="About" style="height:23px"></a>
     <a data-go="contact" aria-label="Contact"><img class="hw" src="hand/nav-contact.png" alt="Contact" style="height:22px"></a>
   </nav>
@@ -247,6 +259,7 @@
   <section class="view" id="v-works"></section>
   <section class="view" id="v-work"></section>
   <section class="view" id="v-book"></section>
+  <section class="view" id="v-news"></section>
   <section class="view" id="v-about"></section>
   <section class="view" id="v-contact"></section>
 </main>
@@ -335,6 +348,10 @@ const DEFAULT_CONTENT = {
       text: "得した差額を記録すると、豚の貯金箱のキャラクターが育っていく節約アプリ。月ごとにキャラクターが図鑑に登録される。",
       images: [], url: "https://chiritsumo-buta.vercel.app/" }
   ],
+  news: [
+    { date: "2026.12.03", tag: "works", text: "4作品（水のまなざし／うつわの湊／A man／沈殿と蘇生のダイナミズム）にメインカットを追加しました。" },
+    { date: "2026.11.18", tag: "info", text: "ポートフォリオサイトを公開しました。" }
+  ],
   about: {
     nameJa: "宮本 泰幸", nameEn: "Yasuyuki Miyamoto",
     intro: "神戸大学大学院 末包研究室所属。\n建築、プロダクト、写真、ドローイングを行き来しながら、人と環境の境界にあるデザインを考えています。\n（※書き換えてください）",
@@ -403,11 +420,42 @@ for (const w of state.works || []) {
   if (!w.focus && DEFAULT_FOCUS[w.id]) w.focus = structuredClone(DEFAULT_FOCUS[w.id]);
 }
 
+/* News の自動追加：保存するとき、前回保存時と比べて
+   ・新しい作品（タイトルが入ったもの）→「作品を追加しました」
+   ・既存の作品に新しい画像 →「画像を追加しました」
+   をお知らせの先頭に足す。newsSeen は告知済みの作品ID。 */
+if (!Array.isArray(state.news)) state.news = [];
+if (!Array.isArray(state.newsSeen)) state.newsSeen = state.works.map(w => w.id);
+let savedImages = {};
+const snapshotImages = () => { savedImages = Object.fromEntries(state.works.map(w => [w.id, [...(w.images || [])]])); };
+snapshotImages();
+const today = () => { const d = new Date(); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`; };
+function autoNews() {
+  const add = item => {
+    // 同じ日・同じ作品・同じ種類のお知らせがあれば重ねない
+    if (state.news.some(n => n.auto && n.date === item.date && n.work === item.work && n.kind === item.kind)) return;
+    state.news.unshift({ ...item, auto: true });
+  };
+  for (const w of state.works) {
+    if (!w.title?.trim()) continue;
+    if (!state.newsSeen.includes(w.id)) {
+      add({ date: today(), tag: "works", kind: "new", work: w.id, text: `新しい作品「${w.title}」を追加しました。` });
+      state.newsSeen.push(w.id);
+    } else {
+      const before = savedImages[w.id] || [];
+      if ((w.images || []).some(src => !before.includes(src)))
+        add({ date: today(), tag: "works", kind: "images", work: w.id, text: `「${w.title}」に画像を追加しました。` });
+    }
+  }
+}
+
 async function save() {
   try {
+    autoNews();
     if (DEMO) { try { localStorage.setItem("portfolio-demo", JSON.stringify(state)); } catch (e) {} }
     else await fb.save(state);
-    dirty = false; updateSaveState(); toast("保存しました");
+    dirty = false; snapshotImages(); updateSaveState(); toast("保存しました");
+    if (document.getElementById("v-news").classList.contains("on")) route();
   } catch (e) { console.error(e); toast("保存できませんでした（権限を確認してください）"); }
 }
 
@@ -704,6 +752,9 @@ function renderWork(id) {
   $("#edId").onchange = e => {
     const v = e.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
     if (!v || state.works.some(x => x.id === v && x !== w)) { toast("そのIDは使えません"); e.target.value = w.id; return; }
+    const seen = state.newsSeen.indexOf(w.id); if (seen >= 0) state.newsSeen[seen] = v;
+    if (savedImages[w.id]) savedImages[v] = savedImages[w.id];
+    state.news.forEach(n => { if (n.work === w.id) n.work = v; });
     w.id = v; markDirty(); history.replaceState(null, "", "#work/" + v);
   };
   $("#edDel").onclick = () => {
@@ -745,6 +796,32 @@ document.addEventListener("keydown", e => {
   e.preventDefault();
   f.contentWindow.postMessage({ type: "flip", dir: e.key === "ArrowRight" ? 1 : -1 }, location.origin);
 });
+
+function renderNews() {
+  const list = state.news;
+  $("#v-news").innerHTML = `
+    <div class="page">
+      <div class="sec-head"><h2>NEWS</h2><span>お知らせ</span></div>
+      <div class="ed-row ed-only" style="margin-bottom:16px">
+        <button class="ed-btn" id="addNews">＋ お知らせを追加</button>
+        <span class="ed-hint">作品の追加や画像の追加は、保存したときに自動でここに載ります。日付・本文は書き換えられます。</span>
+      </div>
+      <ul class="news">
+        ${list.map((n, i) => {
+          const w = n.work && state.works.find(x => x.id === n.work);
+          return `<li>
+            ${E("span", `news.${i}.date`, n.date, "2026.01.01", "date")}
+            ${E("span", `news.${i}.tag`, n.tag, "info", "tag")}
+            <div class="body">${E("span", `news.${i}.text`, n.text, "本文", "pre")}
+              ${w ? ` <a data-go="work/${w.id}" class="more">View →</a>` : ""}</div>
+            <button class="ed-btn danger ed-only" data-delnews="${i}" style="padding:1px 8px">×</button>
+          </li>`; }).join("")}
+      </ul>
+      ${list.length ? "" : `<p class="empty">まだお知らせはありません</p>`}
+    </div>`;
+  document.querySelectorAll("[data-delnews]").forEach(b => b.onclick = () => { list.splice(+b.dataset.delnews, 1); markDirty(); renderNews(); applyEditable(); });
+  const an = $("#addNews"); if (an) an.onclick = () => { list.unshift({ date: today(), tag: "info", text: "" }); markDirty(); renderNews(); applyEditable(); };
+}
 
 function renderAbout() {
   const a = state.about;
@@ -820,12 +897,12 @@ function go(h) { location.hash = h; }
 function route() {
   let [view, arg, sub] = (location.hash.slice(1) || "home").split("/");
   if (view === "works" && arg === "portfolio") { view = "book"; arg = sub; }   // 冊子はWorksの中   // 冊子はWorksの中
-  const v = ["home", "works", "work", "book", "about", "contact"].includes(view) ? view : "home";
+  const v = ["home", "works", "work", "book", "news", "about", "contact"].includes(view) ? view : "home";
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" || v === "book" ? "works" : v)));
   if (v !== "home") clearInterval(slideTimer);
   ({ home: renderHome, works: () => renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
-     about: renderAbout, contact: renderContact })[v]();
+     news: renderNews, about: renderAbout, contact: renderContact })[v]();
   applyEditable();
   window.scrollTo(0, 0);
 }
