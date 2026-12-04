@@ -116,6 +116,8 @@
   .d-fig{position:relative;aspect-ratio:16/9;background:var(--ph);overflow:hidden}
   .d-pair{display:grid;grid-template-columns:1fr 1fr;gap:32px}
   .d-pair .d-fig{aspect-ratio:4/3}
+  .d-fig.full{aspect-ratio:auto;background:none;overflow:visible}
+  .d-fig.full img{width:auto;height:auto;max-width:100%;max-height:92vh;margin:0 auto;object-fit:contain}
   .d-text{display:grid;grid-template-columns:5fr 7fr;gap:56px}
   .d-text h3{font-family:var(--mincho);font-weight:400;font-size:20px;letter-spacing:.14em;line-height:1.8}
   .d-text p{font-size:14px;line-height:2.3;max-width:36em}
@@ -439,7 +441,7 @@ const DEFAULT_NEW_WORKS = [
     lead: "", text: "", images: ["images/x/01.webp"], url: "" },
   { id: "yoi-no-to", category: "architecture", featured: false, title: "光かそけき、宵の塔", subtitle: "Faint Light, Tower of Twilight", year: "", type: "", site: "", program: "", award: "",
     lead: "", text: "", images: ["images/yoi-no-to/01.webp"], url: "" },
-  { id: "reimei", category: "architecture", featured: false, title: "黎明", subtitle: "", year: "", type: "", site: "", program: "", award: "",
+  { id: "reimei", category: "architecture", featured: false, mainFull: true, title: "黎明", subtitle: "", year: "", type: "", site: "", program: "", award: "",
     lead: "", text: "", images: ["images/reimei/01.webp"], url: "" }
 ];
 const DEFAULT_FOCUS = {
@@ -700,6 +702,7 @@ function renderWork(id) {
           </label>
         </div>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="edFeat" ${w.featured ? "checked" : ""} style="width:auto">トップのスライドに表示</label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="edFull" ${w.mainFull ? "checked" : ""} style="width:auto">作品ページのメイン画像を切り抜かずに全体を表示（縦長の作品など）</label>
         <label>画像（1行に1つ。images/フォルダのパス、または画像URL）
           <textarea id="edImgs" placeholder="images/the-view-from-the-water/01.jpg">${esc(img.join("\n"))}</textarea>
         </label>
@@ -731,7 +734,9 @@ function renderWork(id) {
         </dl>
       </div>
       <div class="d-body">
-        <div class="d-fig">${media(img[0], "Main Image")}</div>
+        ${w.mainFull && img[0]
+          ? `<div class="d-fig full"><img src="${esc(img[0])}" alt="${esc(w.title)}"></div>`
+          : `<div class="d-fig">${media(img[0], "Main Image")}</div>`}
         <div class="d-text">
           ${E("h3", `${P}.lead`, w.lead, "リード文", "pre")}
           <div>
@@ -782,6 +787,7 @@ function renderWork(id) {
   });
   $("#edCat").onchange = e => { w.category = e.target.value; rerender(); };
   $("#edFeat").onchange = e => { w.featured = e.target.checked; markDirty(); };
+  $("#edFull").onchange = e => { w.mainFull = e.target.checked; rerender(); };
   $("#edUrl").onchange = e => { w.url = e.target.value.trim(); rerender(); };
   $("#edImgs").onchange = e => { w.images = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); rerender(); };
   $("#edId").onchange = e => {
