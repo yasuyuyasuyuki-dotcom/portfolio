@@ -438,11 +438,14 @@ const DEFAULT_NEW_WORKS = [
   { id: "x", category: "architecture", featured: false, title: "X", subtitle: "", year: "", type: "", site: "", program: "", award: "",
     lead: "", text: "", images: ["images/x/01.webp"], url: "" },
   { id: "yoi-no-to", category: "architecture", featured: false, title: "光かそけき、宵の塔", subtitle: "Faint Light, Tower of Twilight", year: "", type: "", site: "", program: "", award: "",
-    lead: "", text: "", images: ["images/yoi-no-to/01.webp"], url: "" }
+    lead: "", text: "", images: ["images/yoi-no-to/01.webp"], url: "" },
+  { id: "reimei", category: "architecture", featured: false, title: "黎明", subtitle: "", year: "", type: "", site: "", program: "", award: "",
+    lead: "", text: "", images: ["images/reimei/01.webp"], url: "" }
 ];
 const DEFAULT_FOCUS = {
   "work-mx4s160f": [{ src: "images/a-man/01.webp", x: 50, y: 0, z: 1 }],
-  "work-mx72yl6i": [{ src: "images/kukan-no-dansho/01.webp", x: 50, y: 55, z: 1 }]
+  "work-mx72yl6i": [{ src: "images/kukan-no-dansho/01.webp", x: 50, y: 55, z: 1 }],
+  "reimei": [{ src: "images/reimei/01.webp", x: 50, y: 48, z: 1 }]
 };
 for (const nw of DEFAULT_NEW_WORKS)
   if (!state.works.some(w => w.id === nw.id) && !(state.newsSeen || []).includes(nw.id)) state.works.push(structuredClone(nw));
