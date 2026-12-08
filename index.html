@@ -76,6 +76,7 @@
   .philo{max-width:820px;margin:0 auto;padding:clamp(60px,14vh,160px) 0 40px;text-align:center}
   .philo .lbl{font-family:var(--latin);font-size:13px;letter-spacing:.34em;color:var(--sub)}
   .philo h2{font-family:var(--mincho);font-weight:400;font-size:clamp(24px,3.2vw,40px);letter-spacing:.16em;line-height:1.8;margin:28px 0 36px}
+  .philo .sub{font-family:var(--mincho);font-size:clamp(15px,1.6vw,19px);letter-spacing:.2em;margin:-18px 0 40px;color:#45443f}
   .philo p{font-size:14px;line-height:2.5;color:#45443f}
   .home.mode-both .philo{padding-top:110px}
 
@@ -358,8 +359,9 @@ const FIELDS = {
 const DEFAULT_CONTENT = {
   heroMode: "slideshow",          // "slideshow" | "philosophy" | "both"
   philosophy: {
-    title: "水面から、都市を見る。",
-    text: "建築は、人と環境のあいだにある境界をデザインすることだと考えています。\n水辺と都市、内と外、日常と非日常。\nその境界を編み直すことで、まだ見えていない風景を立ち上げたい。\n（※ご自身の言葉に書き換えてください）"
+    title: "Beyond, by Redrawing",
+    sub: "関係性を再編し、境界を越えるデザイン",
+    text: "都市と人、人と人、人とモノ。私が大切にしているのは、その関係性を編み直し、\n間にある境界線を越えていくデザインです。\n\n情報があふれる現代において、まず状況を俯瞰して大局をつかみ、緻密なリサーチを重ねて地域の文脈を読み解きます。\nそのうえで、誰にとってもわかりやすく心が動くアウトプットとして、\n地域の魅力と潜在力を引き出すことを目指しています。\n\n私の目指すデザインは、4つの Beyond に集約されます。\nBeyond the Border：既存の枠組みを再編し、境界を越えること\nBeyond Now：築いた枠組みに満足せず、更新し続けること\nBeyond the Seen：人の目に触れないプロセスにこそ誠実であること\nBeyond the Possible：その先で、新しい気づきと驚きを届けること\n\nたとえ過程が見えなくとも、積み重ねた努力を結果として社会に還元する。\nそんなデザインで、まちと人に貢献していきたいと考えています。\n\nGo beyond the possible into the impossible.　— Arthur C. Clarke"
   },
   works: [
     { id: "the-view-from-the-water", category: "architecture", featured: true,
@@ -487,6 +489,8 @@ for (const w of state.works || []) {
    ・新しい作品（タイトルが入ったもの）→「作品を追加しました」
    ・既存の作品に新しい画像 →「画像を追加しました」
    をお知らせの先頭に足す。newsSeen は告知済みの作品ID。 */
+// フィロソフィーを「Beyond, by Redrawing」に差し替え（1回だけ。保存後は編集者モードでの変更が優先）
+if ((state.philosophyRev || 0) < 2) { state.philosophy = structuredClone(DEFAULT_CONTENT.philosophy); state.philosophyRev = 2; }
 if (!Array.isArray(state.news)) state.news = [];
 if (!Array.isArray(state.topics)) state.topics = [];
 if (!Array.isArray(state.newsSeen)) state.newsSeen = state.works.map(w => w.id);
@@ -593,6 +597,7 @@ function renderHome() {
         <div class="philo">
           <div class="lbl">PHILOSOPHY</div>
           ${E("h2", "philosophy.title", state.philosophy.title, "タイトル", "pre")}
+          ${state.philosophy.sub || document.body.classList.contains("editing") ? E("div", "philosophy.sub", state.philosophy.sub, "サブタイトル", "sub pre") : ""}
           ${E("p", "philosophy.text", state.philosophy.text, "本文", "pre")}
         </div>` : ""}
     </div>`;
