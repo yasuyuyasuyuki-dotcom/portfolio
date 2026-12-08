@@ -116,6 +116,25 @@
   .d-fig{position:relative;aspect-ratio:16/9;background:var(--ph);overflow:hidden}
   .d-pair{display:grid;grid-template-columns:1fr 1fr;gap:32px}
   .d-pair .d-fig{aspect-ratio:4/3}
+  /* timeline */
+  .tl-wrap{overflow-x:auto;border-top:1px solid var(--line);padding-bottom:12px;-webkit-overflow-scrolling:touch}
+  .tl{position:relative;display:grid;grid-template-columns:150px 1fr;min-width:max-content}
+  .tl-axis{position:relative;height:46px;border-bottom:1px solid var(--line)}
+  .tl-axis .yr{position:absolute;top:10px;font-family:var(--latin);font-size:14px;letter-spacing:.12em;padding-left:6px;border-left:1px solid var(--ink);height:36px}
+  .tl-axis .mo{position:absolute;bottom:0;height:6px;border-left:1px solid var(--line)}
+  .tl-head{position:sticky;left:0;z-index:3;background:var(--bg);font-family:var(--latin);font-size:13px;letter-spacing:.16em;color:var(--sub);padding:14px 16px 0 0;border-bottom:1px solid var(--line);text-transform:uppercase}
+  .tl-row{position:relative;border-bottom:1px solid var(--line)}
+  .tl-row .yline{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+  .tl-item{position:absolute;width:112px;cursor:pointer}
+  .tl-item .thumb{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ph);box-shadow:0 0 0 1px var(--line)}
+  .tl-item.guess .thumb{box-shadow:0 0 0 1px var(--line);opacity:.75}
+  .tl-item .ttl{font-size:11px;line-height:1.5;margin-top:5px;letter-spacing:.04em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tl-item .mon{font-family:var(--latin);font-size:10px;color:var(--sub);letter-spacing:.1em}
+  .tl-item:hover .thumb .media{transform:scale(1.05)}
+  .tl-item .thumb .media{transition:transform .6s}
+  .tl-item::before{content:"";position:absolute;left:0;top:-14px;height:14px;border-left:1px solid var(--ink)}
+  @media (max-width:640px){ .tl{grid-template-columns:88px 1fr} .tl-head{font-size:11px;letter-spacing:.1em;padding-right:8px} }
+  .tl-note{color:var(--sub);font-size:12px;letter-spacing:.06em;margin:14px 0 0}
   .progress{border-top:1px solid var(--ink);padding-top:14px}
   .progress h4{font-family:var(--latin);font-weight:400;font-size:15px;letter-spacing:.3em;margin-bottom:18px}
   .progress h4 span{font-family:var(--mincho);font-size:11px;color:var(--sub);margin-left:18px}
@@ -602,6 +621,7 @@ function filtersHTML(cat) {
     ${CATEGORIES.map(([k, l]) => `<a data-go="works/${k}" class="${k === cat ? "on" : ""}">${l}<sup>${count(k)}</sup></a>`).join("")}
     <span class="sep"></span>
     <a data-go="works/portfolio" class="${cat === "portfolio" ? "on" : ""}">Portfolio<sup>Book</sup></a>
+    <a data-go="works/timeline" class="${cat === "timeline" ? "on" : ""}">Timeline<sup>Map</sup></a>
   </div>`;
 }
 function bookCard() {
@@ -704,6 +724,69 @@ function progressHTML(w, P) {
   </div>`;
 }
 
+/* 年表：横軸＝時間（月）、縦軸＝カテゴリ。作品の month（"2026.11"）で位置を決める。
+   month が空なら year の6月に仮置き（薄く表示）。どちらも無い作品は載せない。 */
+function workMonth(w) {
+  const m = String(w.month || "").match(/^(\d{4})[.\-/](\d{1,2})/);
+  if (m) return { y: +m[1], m: +m[2], guess: false };
+  const y = String(w.year || "").match(/(\d{4})/);
+  return y ? { y: +y[1], m: 6, guess: true } : null;
+}
+function renderTimeline() {
+  const PX = 64, PAD = 1, ITEM_W = 112, LANE_H = 150, TOP = 22;
+  const items = state.works.map(w => ({ w, t: workMonth(w) })).filter(x => x.t);
+  const missing = state.works.filter(w => w.title?.trim() && !workMonth(w));
+  let body = "";
+  if (items.length) {
+    const idx = t => t.y * 12 + (t.m - 1);
+    const min = Math.min(...items.map(x => idx(x.t))) - PAD;
+    const max = Math.max(...items.map(x => idx(x.t))) + PAD + 1;
+    const startYear = Math.floor(min / 12), endYear = Math.floor(max / 12);
+    const width = (max - min) * PX + ITEM_W;
+    const X = i => (i - min) * PX;
+    const yearLines = []; for (let y = startYear; y <= endYear; y++) { const x = Math.max(0, X(y * 12)); if (x <= width) yearLines.push([y, x]); }
+    const axis = `<div class="tl-axis" style="width:${width}px">
+      ${yearLines.map(([y, x]) => `<span class="yr" style="left:${x}px">${y}</span>`).join("")}
+      ${Array.from({ length: max - min }, (_, k) => (min + k) % 12 ? `<span class="mo" style="left:${X(min + k)}px"></span>` : "").join("")}
+    </div>`;
+    const cats = CATEGORIES.slice(1).filter(([k]) => items.some(x => x.w.category === k));
+    const rows = cats.map(([k, label]) => {
+      // 同じ段で重なる作品は下の段にずらす
+      const lanes = [];
+      const placed = items.filter(x => x.w.category === k).sort((a, b) => idx(a.t) - idx(b.t)).map(x => {
+        const left = X(idx(x.t)) - 0;
+        let lane = lanes.findIndex(end => end <= left);
+        if (lane < 0) { lane = lanes.length; lanes.push(0); }
+        lanes[lane] = left + ITEM_W + 12;
+        return { ...x, left, lane };
+      });
+      const h = TOP + Math.max(1, lanes.length) * LANE_H;
+      return `<div class="tl-head" style="height:${h}px">${label}</div>
+        <div class="tl-row" style="width:${width}px;height:${h}px">
+          ${yearLines.map(([, x]) => `<span class="yline" style="left:${x}px"></span>`).join("")}
+          ${placed.map(({ w, t, left, lane }) => `
+            <div class="tl-item ${t.guess ? "guess" : ""}" style="left:${left}px;top:${TOP + lane * LANE_H}px" data-go="work/${w.id}" title="${esc(w.title)}">
+              <div class="thumb">${media(w.images?.[0], "")}</div>
+              <div class="mon">${t.y}.${pad(t.m)}${t.guess ? " ?" : ""}</div>
+              <div class="ttl">${esc(w.title) || "Untitled"}</div>
+            </div>`).join("")}
+        </div>`;
+    }).join("");
+    body = `<div class="tl-wrap"><div class="tl"><div class="tl-head" style="height:46px;padding-top:0"></div>${axis}${rows}</div></div>`;
+  }
+  $("#v-works").innerHTML = `
+    <div class="page">
+      <div class="sec-head"><h2>WORKS</h2><span>作品</span></div>
+      ${filtersHTML("timeline")}
+      ${body || `<p class="empty">制作月か年が入った作品がまだありません</p>`}
+      <p class="tl-note">横軸は時間、縦軸はカテゴリです。「?」の付いた作品は制作月が未入力のため、その年の中ほどに仮に置いています。</p>
+      ${missing.length ? `<p class="tl-note ed-only">年表に出ていない作品（制作月・年が未入力）：${missing.map(w => esc(w.title)).join("／")}</p>` : ""}
+      <p class="tl-note ed-only">制作月は、各作品ページの青い設定欄「制作月（年表の位置）」で入力できます。</p>
+    </div>`;
+  // 最新の作品が見えるよう右端までスクロール
+  const wrap = document.querySelector(".tl-wrap"); if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+}
+
 function renderWork(id) {
   const i = state.works.findIndex(w => w.id === id);
   if (i < 0) return go("works");
@@ -726,6 +809,9 @@ function renderWork(id) {
           </label>
           <label style="flex:1;min-width:160px">URL用ID（英数字とハイフン）
             <input id="edId" value="${esc(w.id)}">
+          </label>
+          <label style="flex:1;min-width:150px">制作月（年表の位置）
+            <input id="edMonth" type="month" value="${esc((w.month || "").replace(".", "-"))}">
           </label>
           <label style="flex:2;min-width:220px">外部リンク（アプリ等）
             <input id="edUrl" value="${esc(w.url)}" placeholder="https://">
@@ -822,6 +908,7 @@ function renderWork(id) {
   const ap = $("#addProg"); if (ap) ap.onclick = () => { (w.progress ||= []).unshift({ date: today(), text: "" }); rerender(); applyEditable(); };
   document.querySelectorAll("[data-delprog]").forEach(b => b.onclick = () => { w.progress.splice(+b.dataset.delprog, 1); rerender(); applyEditable(); });
   $("#edUrl").onchange = e => { w.url = e.target.value.trim(); rerender(); };
+  $("#edMonth").onchange = e => { w.month = e.target.value ? e.target.value.replace("-", ".") : ""; markDirty(); };
   $("#edImgs").onchange = e => { w.images = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); rerender(); };
   $("#edId").onchange = e => {
     const v = e.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
@@ -1079,7 +1166,7 @@ function route() {
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" || v === "book" ? "works" : v === "post" ? "topic" : v)));
   if (v !== "home") clearInterval(slideTimer);
-  ({ home: renderHome, works: () => renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
+  ({ home: renderHome, works: () => arg === "timeline" ? renderTimeline() : renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
      topic: () => renderTopic(arg), post: () => renderPost(arg), about: renderAbout })[v]();
   applyEditable();
   if (v === "about" && arg === "contact") requestAnimationFrame(() => $("#contact")?.scrollIntoView());
