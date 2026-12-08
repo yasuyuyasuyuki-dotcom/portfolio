@@ -116,6 +116,13 @@
   .d-fig{position:relative;aspect-ratio:16/9;background:var(--ph);overflow:hidden}
   .d-pair{display:grid;grid-template-columns:1fr 1fr;gap:32px}
   .d-pair .d-fig{aspect-ratio:4/3}
+  .progress{border-top:1px solid var(--ink);padding-top:14px}
+  .progress h4{font-family:var(--latin);font-weight:400;font-size:15px;letter-spacing:.3em;margin-bottom:18px}
+  .progress h4 span{font-family:var(--mincho);font-size:11px;color:var(--sub);margin-left:18px}
+  .progress ul{list-style:none}
+  .progress li{display:grid;grid-template-columns:8.5em 1fr auto;gap:8px 24px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.9}
+  .progress .date{font-family:var(--latin);letter-spacing:.12em;color:var(--sub);font-size:13px}
+  @media (max-width:640px){ .progress li{grid-template-columns:auto 1fr} }
   .d-fig.full{aspect-ratio:auto;background:none;overflow:visible}
   .d-fig.full img{width:auto;height:auto;max-width:100%;max-height:92vh;margin:0 auto;object-fit:contain}
   .d-text{display:grid;grid-template-columns:5fr 7fr;gap:56px}
@@ -316,7 +323,7 @@ const ADMIN_EMAIL = "yasuyuyasuyuki@gmail.com";
    ========================================================= */
 const CATEGORIES = [
   ["all", "All"], ["architecture", "Architecture"], ["product", "Product"],
-  ["photograph", "Photograph"], ["drawing", "Drawing"], ["app", "App"]
+  ["photograph", "Photograph"], ["drawing", "Drawing"], ["app", "App"], ["project", "Project"]
 ];
 
 /* 作品詳細の右上に並ぶ項目（カテゴリごと）  [保存キー, 表示ラベル, 入力時のヒント] */
@@ -325,6 +332,7 @@ const FIELDS = {
   product:      [["year","Year","制作年"],["type","Type","種類（照明・家具・雑貨など）"],["material","Material","素材"],["size","Size","寸法"],["award","Award","受賞・展示など"]],
   photograph:   [["year","Year","撮影年"],["location","Location","撮影地"],["camera","Camera","カメラ"],["lens","Lens","レンズ・フィルム"],["series","Series","シリーズ名"]],
   drawing:      [["year","Year","制作年"],["medium","Medium","画材・技法"],["size","Size","サイズ"],["subject","Subject","題材"],["exhibition","Exhibition","展示など"]],
+  project:      [["status","Status","状況（例：進行中・設計中）"],["start","Since","開始時期"],["type","Type","種別"],["site","Site","敷地・場所"],["role","Role","担当・メンバー"]],
   app:          [["year","Year","公開年"],["type","Type","種別（Webアプリなど）"],["stack","Stack","使用技術"],["platform","Platform","対応環境"],["role","Role","担当範囲"]]
 };
 
@@ -464,7 +472,11 @@ if (!Array.isArray(state.news)) state.news = [];
 if (!Array.isArray(state.topics)) state.topics = [];
 if (!Array.isArray(state.newsSeen)) state.newsSeen = state.works.map(w => w.id);
 let savedImages = {};
-const snapshotImages = () => { savedImages = Object.fromEntries(state.works.map(w => [w.id, [...(w.images || [])]])); };
+let savedProgress = {};
+const snapshotImages = () => {
+  savedImages = Object.fromEntries(state.works.map(w => [w.id, [...(w.images || [])]]));
+  savedProgress = Object.fromEntries(state.works.map(w => [w.id, (w.progress || []).filter(r => r.text?.trim()).length]));
+};
 snapshotImages();
 const today = () => { const d = new Date(); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`; };
 function autoNews() {
@@ -476,12 +488,14 @@ function autoNews() {
   for (const w of state.works) {
     if (!w.title?.trim()) continue;
     if (!state.newsSeen.includes(w.id)) {
-      add({ date: today(), tag: "works", kind: "new", work: w.id, text: `新しい作品「${w.title}」を追加しました。` });
+      add({ date: today(), tag: "works", kind: "new", work: w.id, text: `新しい${w.category === "project" ? "プロジェクト" : "作品"}「${w.title}」を追加しました。` });
       state.newsSeen.push(w.id);
     } else {
       const before = savedImages[w.id] || [];
       if ((w.images || []).some(src => !before.includes(src)))
         add({ date: today(), tag: "works", kind: "images", work: w.id, text: `「${w.title}」に画像を追加しました。` });
+      if ((w.progress || []).filter(r => r.text?.trim()).length > (savedProgress[w.id] ?? 0))
+        add({ date: today(), tag: "works", kind: "progress", work: w.id, text: `プロジェクト「${w.title}」の進捗を更新しました。` });
     }
   }
 }
@@ -619,7 +633,7 @@ function renderWorks(cat = "all") {
             <div class="thumb">${media(w.images?.[0], catLabel(w.category))}</div>
             <div class="meta">
               <h3>${esc(w.title) || "Untitled"}<small>${esc(w.subtitle)}</small></h3>
-              <span class="cat">${esc(catLabel(w.category))}<br>${esc(w.year)}</span>
+              <span class="cat">${esc(catLabel(w.category))}<br>${esc(w.category === "project" ? w.status : w.year)}</span>
             </div>
           </article>`).join("")}
         <div class="add-card ed-only" id="addWork">＋ 作品を追加</div>
@@ -672,6 +686,22 @@ function renderWorks(cat = "all") {
     };
     document.addEventListener("pointermove", move); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
   });
+}
+
+// Project の進捗ログ（新しい順）。w.progress = [{ date, text }]
+function progressHTML(w, P) {
+  const list = w.progress || [];
+  const editing = document.body.classList.contains("editing");
+  if (!list.length && !editing) return "";
+  return `<div class="progress">
+    <h4>PROGRESS<span>進捗</span></h4>
+    <button class="ed-btn ed-only" id="addProg" style="margin-bottom:12px">＋ 進捗を追加</button>
+    <ul>${list.map((r, k) => `<li>
+      ${E("span", `${P}.progress.${k}.date`, r.date, "2026.01.01", "date")}
+      ${E("span", `${P}.progress.${k}.text`, r.text, "進捗の内容", "pre")}
+      <button class="ed-btn danger ed-only" data-delprog="${k}" style="padding:1px 8px">×</button>
+    </li>`).join("")}</ul>
+  </div>`;
 }
 
 function renderWork(id) {
@@ -744,6 +774,7 @@ function renderWork(id) {
             ${w.url ? `<a class="visit" href="${esc(w.url)}" target="_blank" rel="noopener">Visit →</a>` : ""}
           </div>
         </div>
+        ${w.category === "project" ? progressHTML(w, P) : ""}
         <div class="d-pair">
           <div class="d-fig">${media(img[1], "Image 2")}</div>
           <div class="d-fig">${media(img[2], "Image 3")}</div>
@@ -788,6 +819,8 @@ function renderWork(id) {
   $("#edCat").onchange = e => { w.category = e.target.value; rerender(); };
   $("#edFeat").onchange = e => { w.featured = e.target.checked; markDirty(); };
   $("#edFull").onchange = e => { w.mainFull = e.target.checked; rerender(); };
+  const ap = $("#addProg"); if (ap) ap.onclick = () => { (w.progress ||= []).unshift({ date: today(), text: "" }); rerender(); applyEditable(); };
+  document.querySelectorAll("[data-delprog]").forEach(b => b.onclick = () => { w.progress.splice(+b.dataset.delprog, 1); rerender(); applyEditable(); });
   $("#edUrl").onchange = e => { w.url = e.target.value.trim(); rerender(); };
   $("#edImgs").onchange = e => { w.images = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); rerender(); };
   $("#edId").onchange = e => {
