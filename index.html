@@ -145,14 +145,10 @@
   @media (max-width:640px){ .progress li{grid-template-columns:auto 1fr} }
   .d-fig.full{aspect-ratio:auto;background:none;overflow:visible}
   /* アプリ作品：スクリーンショットは切り抜かずに全体を表示 */
-  .d-body.shots .d-fig{aspect-ratio:auto;background:#fff;box-shadow:0 0 0 1px var(--line)}
+  .d-body.shots .d-fig{aspect-ratio:auto;background:none;box-shadow:0 0 0 1px var(--line)}
   .d-body.shots .media{position:static}
   .d-body.shots .media.ph{position:relative;aspect-ratio:16/10}
   .d-body.shots .d-fig img{height:auto}
-  .d-body.shots .shot-main{width:min(100%,720px);margin:0 auto}
-  .shot-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px 48px;width:min(100%,1040px);margin:0 auto}
-  .shot-grid .d-fig:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 24px)}
-  @media(max-width:760px){.shot-grid{grid-template-columns:1fr;gap:32px}.shot-grid .d-fig:last-child:nth-child(odd){width:100%}}
   .d-fig.full img{width:auto;height:auto;max-width:100%;max-height:92vh;margin:0 auto;object-fit:contain}
   .d-text{display:grid;grid-template-columns:5fr 7fr;gap:56px}
   .d-text h3{font-family:var(--mincho);font-weight:400;font-size:20px;letter-spacing:.14em;line-height:1.8}
@@ -811,7 +807,6 @@ function renderWork(id) {
   const row = (label, key, ph) => (w[key] || document.body.classList.contains("editing"))
     ? `<dt>${label}</dt><dd>${E("span", `${P}.${key}`, w[key], ph)}</dd>` : "";
   const extra = img.slice(4);
-  const shots = w.category === "app"; // アプリ：スクリーンショットを小さめに並べる
 
   $("#v-work").innerHTML = `
     <div class="page">
@@ -865,8 +860,8 @@ function renderWork(id) {
           ${(FIELDS[w.category] || FIELDS.architecture).map(([k, l, ph]) => row(l, k, ph)).join("")}
         </dl>
       </div>
-      <div class="d-body${shots ? " shots" : ""}">
-        ${shots ? `<div class="d-fig shot-main">${media(img[0], "Main Image")}</div>` : w.mainFull && img[0]
+      <div class="d-body${w.category === "app" ? " shots" : ""}">
+        ${w.mainFull && img[0]
           ? `<div class="d-fig full"><img src="${esc(img[0])}" alt="${esc(w.title)}"></div>`
           : `<div class="d-fig">${media(img[0], "Main Image")}</div>`}
         <div class="d-text">
@@ -877,13 +872,12 @@ function renderWork(id) {
           </div>
         </div>
         ${w.category === "project" ? progressHTML(w, P) : ""}
-        ${shots ? `<div class="shot-grid">${(img.length > 1 ? img.slice(1) : [""]).map((s, i) => `<div class="d-fig">${media(s, "Image " + (i + 2))}</div>`).join("")}</div>` : `
         <div class="d-pair">
           <div class="d-fig">${media(img[1], "Image 2")}</div>
           <div class="d-fig">${media(img[2], "Image 3")}</div>
         </div>
         <div class="d-fig">${media(img[3], "Image 4")}</div>
-        ${extra.map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("")}`}
+        ${extra.map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("")}
         <div class="d-nav">
           <button data-go="work/${prev.id}">← ${esc(prev.title)}</button>
           <button data-go="work/${next.id}">${esc(next.title)} →</button>
