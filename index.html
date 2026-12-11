@@ -484,7 +484,7 @@ const DEFAULT_NEW_WORKS = [
     lead: "", text: "", images: ["images/yoi-no-to/01.webp"], url: "" },
   { id: "reimei", category: "architecture", featured: false, mainFull: true, title: "黎明", subtitle: "", year: "", type: "", site: "", program: "", award: "",
     lead: "", text: "", images: ["images/reimei/01.webp"], url: "" },
-  { id: "focus-timer", category: "app", featured: false,
+  { id: "focus-timer", category: "app", featured: false, added: "2026.12.11",
     title: "Focus Timer", subtitle: "ポモドーロタイマー・時計アプリ",
     year: "2026", type: "Webアプリ", stack: "HTML / JavaScript / Google Calendar API / Vercel", platform: "Web（ホーム画面に追加すると全画面）", role: "企画・デザイン・実装",
     lead: "集中の時間と、今の時刻を一枚に。",
@@ -497,7 +497,14 @@ const DEFAULT_FOCUS = {
   "reimei": [{ src: "images/reimei/01.webp", x: 50, y: 48, z: 1 }]
 };
 for (const nw of DEFAULT_NEW_WORKS)
-  if (!state.works.some(w => w.id === nw.id) && !(state.newsSeen || []).includes(nw.id)) state.works.push(structuredClone(nw));
+  if (!state.works.some(w => w.id === nw.id) && !(state.newsSeen || []).includes(nw.id)) {
+    const { added, ...work } = structuredClone(nw);
+    state.works.push(work);
+    // サイト側で足した作品も Topic の News に載せる（保存時の自動追加と重ならないよう kind:"new" で判定）
+    if (added && !(state.news ||= []).some(n => n.kind === "new" && n.work === nw.id))
+      state.news.unshift({ date: added, tag: "works", kind: "new", work: nw.id, auto: true,
+        text: `新しい${nw.category === "project" ? "プロジェクト" : "作品"}「${nw.title}」を追加しました。` });
+  }
 for (const w of state.works || []) {
   if (!w.images?.length && DEFAULT_IMAGES[w.id]) w.images = [...DEFAULT_IMAGES[w.id]];
   if (!w.focus && DEFAULT_FOCUS[w.id]) w.focus = structuredClone(DEFAULT_FOCUS[w.id]);
@@ -524,6 +531,7 @@ function autoNews() {
   const add = item => {
     // 同じ日・同じ作品・同じ種類のお知らせがあれば重ねない
     if (state.news.some(n => n.auto && n.date === item.date && n.work === item.work && n.kind === item.kind)) return;
+    if (item.kind === "new" && state.news.some(n => n.kind === "new" && n.work === item.work)) return;
     state.news.unshift({ ...item, auto: true });
   };
   for (const w of state.works) {
