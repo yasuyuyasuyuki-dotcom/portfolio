@@ -288,6 +288,9 @@
     .toolbar{left:10px;right:10px;transform:none;overflow-x:auto}
   }
 </style>
+<!-- Vercel Web Analytics（訪問数・参照元などを集計。個人は特定しない） -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <div class="demo-badge">デモモード：Firebase未設定のため、保存はこのブラウザ内のみです</div>
@@ -1192,6 +1195,8 @@ function route() {
   else window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
+// ページ（#works など）ごとの閲覧数も Analytics に残す
+window.addEventListener("hashchange", () => window.va("pageview", { path: location.pathname + location.hash }));
 document.addEventListener("click", e => {
   if (document.body.classList.contains("editing") && e.target.closest("[data-edit]")) { e.preventDefault(); return; }
   if (e.target.closest("[data-drag]")) return;
