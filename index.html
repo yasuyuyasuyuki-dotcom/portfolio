@@ -469,7 +469,8 @@ const DEFAULT_IMAGES = {
   "work-mx4s8s8g": ["images/chinden-to-sosei/01.webp"],
   "work-mx72yl6i": ["images/kukan-no-dansho/01.webp"],
   "hondana": ["images/hondana/01.webp", "images/hondana/02.webp", "images/hondana/03.webp", "images/hondana/04.webp", "images/hondana/05.webp", "images/hondana/06.webp"],
-  "chiritsumo-buta": ["images/chiritsumo-buta/01.webp", "images/chiritsumo-buta/02.webp", "images/chiritsumo-buta/03.webp", "images/chiritsumo-buta/04.webp"]
+  "chiritsumo-buta": ["images/chiritsumo-buta/01.webp", "images/chiritsumo-buta/02.webp", "images/chiritsumo-buta/03.webp", "images/chiritsumo-buta/04.webp"],
+  "focus-timer": ["images/focus-timer/01.webp", "images/focus-timer/02.webp", "images/focus-timer/03.webp"]
 };
 // サイト側から足した作品（まだ一度も保存されていない＝newsSeen にないときだけ追加。保存後は編集者モードで自由に変更・削除可）
 const DEFAULT_NEW_WORKS = [
@@ -478,7 +479,13 @@ const DEFAULT_NEW_WORKS = [
   { id: "yoi-no-to", category: "architecture", featured: false, title: "光かそけき、宵の塔", subtitle: "Faint Light, Tower of Twilight", year: "", type: "", site: "", program: "", award: "",
     lead: "", text: "", images: ["images/yoi-no-to/01.webp"], url: "" },
   { id: "reimei", category: "architecture", featured: false, mainFull: true, title: "黎明", subtitle: "", year: "", type: "", site: "", program: "", award: "",
-    lead: "", text: "", images: ["images/reimei/01.webp"], url: "" }
+    lead: "", text: "", images: ["images/reimei/01.webp"], url: "" },
+  { id: "focus-timer", category: "app", featured: false,
+    title: "Focus Timer", subtitle: "ポモドーロタイマー・時計アプリ",
+    year: "2026", type: "Webアプリ", stack: "HTML / JavaScript / Google Calendar API / Vercel", platform: "Web（ホーム画面に追加すると全画面）", role: "企画・デザイン・実装",
+    lead: "集中の時間と、今の時刻を一枚に。",
+    text: "25分の集中と休憩をくり返すポモドーロタイマー。Appleの「時計」アプリを手本に、画面いっぱいの細い数字と丸いボタンで構成した。時計画面に切り替えると、アナログ時計と今月のカレンダー、Googleカレンダーから読み込んだ次の予定を並べて表示する。",
+    images: ["images/focus-timer/01.webp", "images/focus-timer/02.webp", "images/focus-timer/03.webp"], url: "https://focus-timer-fawn-one.vercel.app/" }
 ];
 const DEFAULT_FOCUS = {
   "work-mx4s160f": [{ src: "images/a-man/01.webp", x: 50, y: 0, z: 1 }],
