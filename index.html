@@ -96,6 +96,7 @@
   .card{cursor:pointer;position:relative}
   .card .thumb{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--ph)}
   .card .thumb .media{transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+  .card .thumb.fit img{object-fit:contain}
   .card:hover .thumb .media{transform:scale(1.04)}
   .card .meta{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin-top:14px}
   .card h3{font-family:var(--latin);font-weight:400;font-size:18px;line-height:1.35}
@@ -566,6 +567,20 @@ function focusCSS(src) {
   const x = f.x ?? 50, y = f.y ?? 50, z = f.z ?? 1;
   return `object-position:${x}% ${y}%;${z !== 1 ? `transform:scale(${z});transform-origin:${x}% ${y}%;` : ""}`;
 }
+// アプリ作品のサムネイル：画像全体を収め、余白は画像の端の色で埋める
+function fitThumbs(root = document) {
+  root.querySelectorAll(".thumb.fit img").forEach(im => {
+    const paint = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = c.height = 1;
+        const x = c.getContext("2d"); x.drawImage(im, 0, 0, 4, 4, 0, 0, 1, 1);
+        const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
+        im.closest(".thumb").style.background = `rgb(${r},${g},${b})`;
+      } catch (e) {}
+    };
+    im.complete && im.naturalWidth ? paint() : im.addEventListener("load", paint, { once: true });
+  });
+}
 const media = (src, label) => src
   ? `<div class="media"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy" style="${focusCSS(src)}"></div>`
   : `<div class="media ph"><span>${esc(label)}</span></div>`;
@@ -672,7 +687,7 @@ function renderWorks(cat = "all") {
               <button data-move="${i}" data-dir="-1" title="前へ">←</button>
               <button data-move="${i}" data-dir="1" title="後ろへ">→</button>
             </div>
-            <div class="thumb">${media(w.images?.[0], catLabel(w.category))}</div>
+            <div class="thumb${w.category === "app" ? " fit" : ""}">${media(w.images?.[0], catLabel(w.category))}</div>
             <div class="meta">
               <h3>${esc(w.title) || "Untitled"}<small>${esc(w.subtitle)}</small></h3>
               <span class="cat">${esc(catLabel(w.category))}<br>${esc(w.category === "project" ? w.status : w.year)}</span>
@@ -683,6 +698,7 @@ function renderWorks(cat = "all") {
       <p class="ed-hint ed-only" style="margin-top:18px">並べ替え：カード右上の ⠿ をドラッグして好きな位置に置くか、← → で1つずつ動かせます。終わったら「保存」を押してください。</p>
       ${list.length ? "" : `<p class="empty">まだ作品がありません</p>`}
     </div>`;
+  fitThumbs();
   document.querySelectorAll("[data-move]").forEach(b => b.onclick = e => {
     e.stopPropagation();
     const i = +b.dataset.move, j = i + +b.dataset.dir;
