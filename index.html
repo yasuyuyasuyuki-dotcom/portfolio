@@ -116,6 +116,10 @@
   .d-data dt{font-family:var(--latin);color:var(--sub);letter-spacing:.12em}
   .d-body{display:grid;gap:48px}
   .d-fig{position:relative;aspect-ratio:16/9;background:var(--ph);overflow:hidden}
+  .d-embed{position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:#fafafa;overflow:hidden}
+  .d-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .embed-open{justify-self:end;margin-top:-32px}
+  @media(max-width:760px){.d-embed{aspect-ratio:4/5}}
   .d-pair{display:grid;grid-template-columns:1fr 1fr;gap:32px}
   .d-pair .d-fig{aspect-ratio:4/3}
   /* timeline */
@@ -484,6 +488,12 @@ const DEFAULT_NEW_WORKS = [
     lead: "", text: "", images: ["images/yoi-no-to/01.webp"], url: "" },
   { id: "reimei", category: "architecture", featured: false, mainFull: true, title: "黎明", subtitle: "", year: "", type: "", site: "", program: "", award: "",
     lead: "", text: "", images: ["images/reimei/01.webp"], url: "" },
+  { id: "kanshin-ryoiki", category: "project", featured: false, added: "2026.12.12",
+    title: "関心領域", subtitle: "hondana の星座と同期", status: "更新中", start: "2026.11", month: "2026.11",
+    type: "読書のマッピング", site: "hondana", role: "",
+    lead: "読んだ本どうしを結ぶと、関心の輪郭が見えてくる。",
+    text: "読書記録アプリ hondana の constellation（星座）をそのまま載せている。横軸は読んだ時期、縦軸は本のジャンル。気になった本と本を線で結んでいくと、自分が何に惹かれているのか、その領域が少しずつ形になる。hondana で本を足したり線を結んだりすると、このページも自動で更新される。",
+    images: ["images/hondana/06.webp"], url: "https://hondana3.vercel.app/" },
   { id: "focus-timer", category: "app", featured: false, added: "2026.12.11",
     title: "Focus Timer", subtitle: "ポモドーロタイマー・時計アプリ",
     year: "2026", type: "Webアプリ", stack: "HTML / JavaScript / Google Calendar API / Vercel", platform: "Web（ホーム画面に追加すると全画面）", role: "企画・デザイン・実装",
@@ -491,6 +501,9 @@ const DEFAULT_NEW_WORKS = [
     text: "25分の集中と休憩をくり返すポモドーロタイマー。Appleの「時計」アプリを手本に、画面いっぱいの細い数字と丸いボタンで構成した。時計画面に切り替えると、アナログ時計と今月のカレンダー、Googleカレンダーから読み込んだ次の予定を並べて表示する。",
     images: ["images/focus-timer/01.webp", "images/focus-timer/02.webp", "images/focus-timer/03.webp"], url: "https://focus-timer-fawn-one.vercel.app/" }
 ];
+// 作品ページに埋め込むページ（埋め込み欄が空の作品だけに使う）
+const DEFAULT_EMBED = {
+};
 const DEFAULT_FOCUS = {
   "work-mx4s160f": [{ src: "images/a-man/01.webp", x: 50, y: 0, z: 1 }],
   "work-mx72yl6i": [{ src: "images/kukan-no-dansho/01.webp", x: 50, y: 55, z: 1 }],
@@ -508,6 +521,7 @@ for (const nw of DEFAULT_NEW_WORKS)
 for (const w of state.works || []) {
   if (!w.images?.length && DEFAULT_IMAGES[w.id]) w.images = [...DEFAULT_IMAGES[w.id]];
   if (!w.focus && DEFAULT_FOCUS[w.id]) w.focus = structuredClone(DEFAULT_FOCUS[w.id]);
+  if (!w.embed && DEFAULT_EMBED[w.id]) w.embed = DEFAULT_EMBED[w.id];
 }
 
 /* News の自動追加：保存するとき、前回保存時と比べて
@@ -588,6 +602,15 @@ function fitThumbs(root = document) {
     };
     im.complete && im.naturalWidth ? paint() : im.addEventListener("load", paint, { once: true });
   });
+}
+// 作品ページに外部のページ（hondana の星座など）をそのまま埋め込む
+function embedHTML(url, title) {
+  let u; try { u = new URL(url); } catch (e) { return ""; }
+  if (!/^https:$/.test(u.protocol)) return "";
+  const full = new URL(u); full.searchParams.delete("embed");
+  if (u.hostname.endsWith("hondana3.vercel.app") && !u.searchParams.has("embed")) u.searchParams.set("embed", "1");
+  return `<div class="d-embed"><iframe src="${esc(u.href)}" title="${esc(title)}" loading="lazy"></iframe></div>
+    <a class="visit embed-open" href="${esc(full.href)}" target="_blank" rel="noopener">大きな画面で見る ↗</a>`;
 }
 const media = (src, label) => src
   ? `<div class="media"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy" style="${focusCSS(src)}"></div>`
@@ -865,6 +888,9 @@ function renderWork(id) {
         </div>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="edFeat" ${w.featured ? "checked" : ""} style="width:auto">トップのスライドに表示</label>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="edFull" ${w.mainFull ? "checked" : ""} style="width:auto">作品ページのメイン画像を切り抜かずに全体を表示（縦長の作品など）</label>
+        <label>埋め込み（作品ページのメイン画像の代わりに、このURLのページを表示。例：hondana の共有リンク）
+          <input id="edEmbed" type="url" value="${esc(w.embed || "")}" placeholder="https://hondana3.vercel.app/?portfolio=...">
+        </label>
         <label>画像（1行に1つ。images/フォルダのパス、または画像URL）
           <textarea id="edImgs" placeholder="images/the-view-from-the-water/01.jpg">${esc(img.join("\n"))}</textarea>
         </label>
@@ -896,7 +922,7 @@ function renderWork(id) {
         </dl>
       </div>
       <div class="d-body${w.category === "app" ? " shots" : ""}">
-        ${w.mainFull && img[0]
+        ${w.embed ? embedHTML(w.embed, w.title) : w.mainFull && img[0]
           ? `<div class="d-fig full"><img src="${esc(img[0])}" alt="${esc(w.title)}"></div>`
           : `<div class="d-fig">${media(img[0], "Main Image")}</div>`}
         <div class="d-text">
@@ -907,12 +933,13 @@ function renderWork(id) {
           </div>
         </div>
         ${w.category === "project" ? progressHTML(w, P) : ""}
+        ${w.embed && !document.body.classList.contains("editing") ? img.slice(1).map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("") : `
         <div class="d-pair">
           <div class="d-fig">${media(img[1], "Image 2")}</div>
           <div class="d-fig">${media(img[2], "Image 3")}</div>
         </div>
         <div class="d-fig">${media(img[3], "Image 4")}</div>
-        ${extra.map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("")}
+        ${extra.map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("")}`}
         <div class="d-nav">
           <button data-go="work/${prev.id}">← ${esc(prev.title)}</button>
           <button data-go="work/${next.id}">${esc(next.title)} →</button>
@@ -951,6 +978,7 @@ function renderWork(id) {
   $("#edCat").onchange = e => { w.category = e.target.value; rerender(); };
   $("#edFeat").onchange = e => { w.featured = e.target.checked; markDirty(); };
   $("#edFull").onchange = e => { w.mainFull = e.target.checked; rerender(); };
+  $("#edEmbed").onchange = e => { w.embed = e.target.value.trim(); rerender(); };
   const ap = $("#addProg"); if (ap) ap.onclick = () => { (w.progress ||= []).unshift({ date: today(), text: "" }); rerender(); applyEditable(); };
   document.querySelectorAll("[data-delprog]").forEach(b => b.onclick = () => { w.progress.splice(+b.dataset.delprog, 1); rerender(); applyEditable(); });
   $("#edUrl").onchange = e => { w.url = e.target.value.trim(); rerender(); };
