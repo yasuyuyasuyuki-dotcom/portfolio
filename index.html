@@ -122,6 +122,38 @@
   @media(max-width:760px){.d-embed{aspect-ratio:4/5}}
   .d-pair{display:grid;grid-template-columns:1fr 1fr;gap:32px}
   .d-pair .d-fig{aspect-ratio:4/3}
+  /* thought field */
+  .fd-root{margin-top:8px}
+  .fd{position:relative;height:min(78vh,760px);min-height:480px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;touch-action:none;user-select:none;cursor:grab;
+    background:radial-gradient(ellipse at 50% 45%,#fff 0%,var(--bg) 70%)}
+  .fd:active{cursor:grabbing}
+  .fd-cv{position:absolute;inset:0}
+  .fd-words,.fd-ax{position:absolute;inset:0;pointer-events:none}
+  .fd-w{position:absolute;left:0;top:0;pointer-events:auto;background:none;border:0;padding:4px 6px;font-family:var(--mincho);font-size:15px;letter-spacing:.08em;color:var(--ink);white-space:nowrap;cursor:pointer;transform-origin:50% 100%;will-change:transform,opacity}
+  .fd-w span{border-bottom:1px solid transparent;transition:border-color .3s,color .3s}
+  .fd-w:hover span{border-bottom-color:var(--ink)}
+  .fd-w.philo{font-family:var(--latin);font-style:italic;color:var(--sub);font-size:14px}
+  .fd-w.born{color:var(--accent)}
+  .fd-w.on span,.fd-w.hit span{color:var(--accent);border-bottom-color:var(--accent)}
+  .fd-axl{position:absolute;left:0;top:0;font-family:var(--latin);font-size:11px;letter-spacing:.16em;color:var(--sub);white-space:nowrap}
+  .fd-hint{position:absolute;left:16px;top:14px;font-size:11px;line-height:1.8;color:var(--sub);pointer-events:none}
+  .fd-tools{position:absolute;z-index:200;right:14px;top:12px;display:flex;gap:10px}
+  .fd-tools button{background:rgba(255,255,255,.8);border:1px solid var(--line);padding:6px 12px;font-family:var(--mincho);font-size:12px;letter-spacing:.1em;cursor:pointer}
+  .fd-tools button:hover{border-color:var(--ink)}
+  .fd-card{position:absolute;z-index:200;right:16px;bottom:16px;width:min(360px,calc(100% - 32px));background:rgba(255,255,255,.94);border:1px solid var(--line);padding:22px 24px 20px;box-shadow:0 10px 40px rgba(0,0,0,.06);cursor:auto;animation:fdIn .6s ease}
+  @keyframes fdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .fd-card h3{font-family:var(--mincho);font-weight:400;font-size:24px;letter-spacing:.12em;line-height:1.5;color:var(--accent)}
+  .fd-card h3 small{display:block;font-family:var(--latin);font-style:italic;font-size:13px;letter-spacing:.06em;color:var(--sub)}
+  .fd-src{font-size:12px;color:var(--sub);letter-spacing:.08em;margin-bottom:10px}
+  .fd-src a{cursor:pointer;border-bottom:1px solid var(--line)} .fd-src a:hover{color:var(--ink)}
+  .fd-src i{font-style:normal;margin:0 6px;color:var(--accent)}
+  .fd-haiku{font-family:var(--mincho);font-size:15px;line-height:2;letter-spacing:.14em;margin:14px 0 12px;padding-left:12px;border-left:1px solid var(--accent)}
+  .fd-view{font-size:13px;line-height:1.9}
+  .fd-off{font-size:11px;color:var(--sub);margin-top:10px}
+  .fd-wait{font-family:var(--mincho);color:var(--sub);letter-spacing:.14em;animation:fdPulse 1.4s ease-in-out infinite}
+  @keyframes fdPulse{50%{opacity:.35}}
+  .fd-x{position:absolute;right:8px;top:4px;background:none;border:0;font-size:18px;color:var(--sub);cursor:pointer}
+  @media(max-width:760px){.fd{height:72vh}.fd-w{font-size:13px}.fd-hint{display:none}.fd-card{left:12px;right:12px;bottom:12px;width:auto;padding:18px}}
   /* timeline */
   .tl-wrap{overflow-x:auto;border-top:1px solid var(--line);padding-bottom:12px;-webkit-overflow-scrolling:touch}
   .tl{position:relative;display:grid;grid-template-columns:150px 1fr;min-width:max-content}
@@ -691,6 +723,7 @@ function filtersHTML(cat) {
     <span class="sep"></span>
     <a data-go="works/portfolio" class="${cat === "portfolio" ? "on" : ""}">Portfolio<sup>Book</sup></a>
     <a data-go="works/timeline" class="${cat === "timeline" ? "on" : ""}">Timeline<sup>Map</sup></a>
+    <a data-go="works/field" class="${cat === "field" ? "on" : ""}">Thought<sup>3D</sup></a>
   </div>`;
 }
 function bookCard() {
@@ -855,6 +888,24 @@ function renderTimeline() {
     </div>`;
   // 最新の作品が見えるよう右端までスクロール
   const wrap = document.querySelector(".tl-wrap"); if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+}
+
+// Thought：作品のコンセプトを3Dに浮かべ、2つをぶつけて新しい視点を生む（中身は field.js）
+let stopField = null;
+async function renderField() {
+  $("#v-works").innerHTML = `
+    <div class="page">
+      <div class="sec-head"><h2>WORKS</h2><span>作品</span></div>
+      ${filtersHTML("field")}
+      <div id="fieldRoot" class="fd-root"><p class="fd-wait">空間を準備しています…</p></div>
+      <p class="tl-note">これまでの作品から取り出した言葉を、3つの軸（モノ↔情報、個人↔都市、記憶↔未来）の空間に置いています。2つを選ぶと、俳句の「二物衝撃」のように AI が取り合わせ、新しい視点を1つ生みます。生まれた言葉はこの空間に残り、さらに別の言葉とぶつけることもできます（このブラウザだけに保存されます）。</p>
+    </div>`;
+  if (stopField) { stopField(); stopField = null; }
+  try {
+    const { mountField } = await import("./field.js?v=1");
+    const el = document.getElementById("fieldRoot");
+    if (el) stopField = mountField(el, { works: state.works, esc, go: h => { location.hash = "#" + h; } });
+  } catch (e) { console.error(e); const el = document.getElementById("fieldRoot"); if (el) el.innerHTML = `<p class="empty">読み込めませんでした</p>`; }
 }
 
 function renderWork(id) {
@@ -1241,7 +1292,7 @@ function route() {
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.go === (v === "work" || v === "book" ? "works" : v === "post" ? "topic" : v)));
   if (v !== "home") clearInterval(slideTimer);
-  ({ home: renderHome, works: () => arg === "timeline" ? renderTimeline() : renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
+  ({ home: renderHome, works: () => arg === "timeline" ? renderTimeline() : arg === "field" ? renderField() : renderWorks(arg || "all"), work: () => renderWork(arg), book: () => renderBook(arg),
      topic: () => renderTopic(arg), post: () => renderPost(arg), about: renderAbout })[v]();
   applyEditable();
   if (v === "about" && arg === "contact") requestAnimationFrame(() => $("#contact")?.scrollIntoView());
