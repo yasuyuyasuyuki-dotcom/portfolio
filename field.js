@@ -94,7 +94,7 @@ export function mountField(root, { works, esc, go }) {
       const word = m[1].trim(); if (!word || have.has(word)) continue; have.add(word);
       const th = hash(word + "a") * Math.PI * 2, ph = Math.acos(2 * hash(word + "b") - 1), r = R * (0.18 + 0.14 * hash(word + "c"));
       const p = [center[0] + r * Math.sin(ph) * Math.cos(th), center[1] + r * Math.cos(ph), center[2] + r * Math.sin(ph) * Math.sin(th)].map(v => Math.max(-R, Math.min(R, v)));
-      add({ word, p, note: "エッセイより", from: w.title, work: w.id, cat: w.category, kind: "essay" });
+      add({ word, p, note: "おぼえがきより", from: w.title, work: w.id, cat: w.category, kind: "essay" });
     }
   }
   PHILOSOPHY.forEach(([word, p, note]) => add({ word, p: p.map(v => v * R), note, from: "", kind: "philo" }));

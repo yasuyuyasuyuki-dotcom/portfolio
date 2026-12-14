@@ -895,13 +895,13 @@ async function renderField() {
     </div>`;
   if (stopField) { stopField(); stopField = null; }
   try {
-    const { mountField } = await import("./field.js?v=4");
+    const { mountField } = await import("./field.js?v=5");
     const el = document.getElementById("fieldRoot");
     if (el) stopField = mountField(el, { works: state.works, esc, go: h => { location.hash = "#" + h; } });
   } catch (e) { console.error(e); const el = document.getElementById("fieldRoot"); if (el) el.innerHTML = `<p class="empty">読み込めませんでした</p>`; }
 }
 
-// 作品ごとのエッセイ（誕生の過程や創作について）。【】で囲んだ言葉は Thought Scape に浮かぶ
+// 作品ごとのおぼえがき（誕生の過程や創作について）。【】で囲んだ言葉は Thought Scape に浮かぶ
 const essayKeywords = text => [...new Set([...String(text || "").matchAll(/【([^】\n]{1,24})】/g)].map(m => m[1].trim()).filter(Boolean))];
 function essayHTML(w, P) {
   const editing = document.body.classList.contains("editing");
@@ -911,7 +911,7 @@ function essayHTML(w, P) {
     : `<div class="essay-body pre">${esc(w.essay).replace(/【([^】\n]{1,24})】/g, (m, k) => `<a class="kw" data-go="works/field" title="Thought Scape で見る">${k}</a>`)}</div>`;
   const kws = essayKeywords(w.essay);
   return `<section class="essay">
-    <h3 class="essay-h">Essay<small>エッセイ</small></h3>
+    <h3 class="essay-h">Notes<small>おぼえがき</small></h3>
     ${body}
     ${editing ? `<p class="ed-hint">【】で囲んだ言葉（${kws.length ? kws.map(esc).join("、") : "まだありません"}）は、保存すると Thought Scape にこの作品の言葉として加わります。</p>` : ""}
   </section>`;
