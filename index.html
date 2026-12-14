@@ -127,7 +127,7 @@
   .essay .ed-hint{grid-column:2}
   @media(max-width:760px){.essay{grid-template-columns:1fr;gap:20px}}
   .d-pair{display:grid;grid-template-columns:1fr 1fr;gap:32px}
-  .d-pair .d-fig{aspect-ratio:4/3}
+  .d-pair .d-fig{aspect-ratio:3/4}
   /* thought field */
   .fd-root{margin-top:8px}
   .fd{position:relative;height:min(78vh,760px);min-height:480px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;touch-action:none;user-select:none;cursor:grab;
@@ -495,7 +495,7 @@ if (!DEMO) {
 // 画像欄が空の作品には、images/ に置いたメインカットを使う（編集者モードで画像を入れて保存すればそちらが優先）
 const DEFAULT_IMAGES = {
   "the-view-from-the-water": ["images/the-view-from-the-water/01.webp"],
-  "utsuwa-no-minato": ["images/utsuwa-no-minato/01.webp"],
+  "utsuwa-no-minato": ["images/utsuwa-no-minato/01.webp", "images/utsuwa-no-minato/02.webp", "images/utsuwa-no-minato/03.webp", "images/utsuwa-no-minato/sheet.webp", "images/utsuwa-no-minato/05.webp", "images/utsuwa-no-minato/06.webp"],
   "work-mx4s160f": ["images/a-man/01.webp"],
   "work-mx4s8s8g": ["images/chinden-to-sosei/01.webp"],
   "work-mx72yl6i": ["images/kukan-no-dansho/01.webp"],
@@ -543,7 +543,9 @@ for (const nw of DEFAULT_NEW_WORKS)
         text: `新しい${nw.category === "project" ? "プロジェクト" : "作品"}「${nw.title}」を追加しました。` });
   }
 for (const w of state.works || []) {
-  if (!w.images?.length && DEFAULT_IMAGES[w.id]) w.images = [...DEFAULT_IMAGES[w.id]];
+  const di = DEFAULT_IMAGES[w.id];
+  // 保存済みの画像がサイト側の既定の先頭と同じなら、あとから足した画像も続けて出す
+  if (di && (!w.images?.length || (w.images.length < di.length && w.images.every((s, n) => s === di[n])))) w.images = [...di];
   if (!w.focus && DEFAULT_FOCUS[w.id]) w.focus = structuredClone(DEFAULT_FOCUS[w.id]);
   if (!w.embed && DEFAULT_EMBED[w.id]) w.embed = DEFAULT_EMBED[w.id];
 }
@@ -636,6 +638,10 @@ function embedHTML(url, title) {
   return `<div class="d-embed"><iframe src="${esc(u.href)}" title="${esc(title)}" loading="lazy"></iframe></div>
     <a class="visit embed-open" href="${esc(full.href)}" target="_blank" rel="noopener">大きな画面で見る ↗</a>`;
 }
+// 作品シートなど（ファイル名に sheet を含む画像）は切り抜かずに全体を見せる
+const fig = (src, label) => src && /sheet/i.test(src)
+  ? `<div class="d-fig full sheet"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy"></div>`
+  : `<div class="d-fig">${media(src, label)}</div>`;
 const media = (src, label) => src
   ? `<div class="media"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy" style="${focusCSS(src)}"></div>`
   : `<div class="media ph"><span>${esc(label)}</span></div>`;
@@ -998,8 +1004,8 @@ function renderWork(id) {
           <div class="d-fig">${media(img[1], "Image 2")}</div>
           <div class="d-fig">${media(img[2], "Image 3")}</div>
         </div>
-        <div class="d-fig">${media(img[3], "Image 4")}</div>
-        ${extra.map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("")}`}
+        ${fig(img[3], "Image 4")}
+        ${extra.map(s => fig(s, "Image")).join("")}`}
         ${essayHTML(w, P)}
         <div class="d-nav">
           <button data-go="work/${prev.id}">← ${esc(prev.title)}</button>
