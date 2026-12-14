@@ -125,8 +125,32 @@ export function mountField(root, { works, esc, go }) {
     });
   });
 
+  // ---- 地形：言葉の密度を、空間の床に起伏として立ち上げる ----
+  // 物↔情報（x）と記憶↔未来（z）の平面に、言葉が集まる所ほど高い山をつくる
+  const GN = 44, SPAN = R * 1.25, BASE = -R * 1.05, SIG = R * 0.15;
+  const terrain = [];
+  {
+    let max = 0;
+    for (let i = 0; i <= GN; i++) {
+      const row = [];
+      for (let j = 0; j <= GN; j++) {
+        const x = -SPAN + (2 * SPAN * j) / GN, z = -SPAN + (2 * SPAN * i) / GN;
+        let h = 0;
+        for (const n of nodes) { const dx = n.p[0] - x, dz = n.p[2] - z; h += (n.kind === "philo" ? 0.6 : 1) * Math.exp(-(dx * dx + dz * dz) / (2 * SIG * SIG)); }
+        row.push(h); if (h > max) max = h;
+      }
+      terrain.push(row);
+    }
+    const edge = (i, j) => Math.min(i, j, GN - i, GN - j) / GN; // 縁に向かって静かに沈める
+    for (let i = 0; i <= GN; i++) for (let j = 0; j <= GN; j++) {
+      const x = -SPAN + (2 * SPAN * j) / GN, z = -SPAN + (2 * SPAN * i) / GN;
+      const t = terrain[i][j] / (max || 1);
+      terrain[i][j] = { p: [x, BASE + t * R * 0.5 * Math.min(1, edge(i, j) * 6), z], t };
+    }
+  }
+
   // ---- カメラ ----
-  let rotY = -0.6, rotX = 0.35, zoom = 1, W = 0, H = 0, dpr = 1;
+  let rotY = -0.6, rotX = 0.42, zoom = 0.8, W = 0, H = 0, dpr = 1;
   let auto = true, lastInput = 0;
   const resize = () => {
     const r = wrap.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -135,7 +159,8 @@ export function mountField(root, { works, esc, go }) {
   const project = p => {
     const cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
     let x = p[0] * cy - p[2] * sy, z = p[0] * sy + p[2] * cy;
-    let y = -p[1] * cx - z * sx; z = -p[1] * sx + z * cx;
+    const py = p[1] + R * 0.12; // 地形も入るよう、少し下を中心に見る
+    let y = -py * cx - z * sx; z = -py * sx + z * cx;
     const scale = Math.min(W, H) / (W < 600 ? 470 : 640) * zoom;
     const f = 900 / (900 + z * 1.1);
     return { x: W / 2 + x * f * scale, y: H / 2 + y * f * scale, z, f };
@@ -185,7 +210,26 @@ export function mountField(root, { works, esc, go }) {
       const q = project(p); ctx.fillStyle = `rgba(28,28,26,${0.05 + 0.12 * (q.f - 0.6)})`;
       ctx.fillRect(q.x, q.y, 1.2, 1.2);
     }
+    // 地形のワイヤーフレーム（高い所ほど濃く）
+    const T = terrain.map(row => row.map(c => ({ q: project(c.p), t: c.t })));
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i <= GN; i++) for (let j = 0; j <= GN; j++) {
+      const a = T[i][j];
+      for (const [di, dj] of [[0, 1], [1, 0]]) {
+        const b = T[i + di]?.[j + dj]; if (!b) continue;
+        const t = (a.t + b.t) / 2, depth = Math.max(0, Math.min(1, ((a.q.f + b.q.f) / 2 - 0.6) / 0.7));
+        ctx.strokeStyle = `rgba(28,28,26,${(0.035 + t * 0.2) * (0.4 + depth * 0.6)})`;
+        ctx.beginPath(); ctx.moveTo(a.q.x, a.q.y); ctx.lineTo(b.q.x, b.q.y); ctx.stroke();
+      }
+    }
+    ctx.lineWidth = 1;
     const P = nodes.map(n => project(n.p));
+    // 言葉から地形へ、細い垂線を下ろす
+    nodes.forEach((n, k) => {
+      if (n.kind === "philo") return;
+      const g = project([n.p[0], BASE, n.p[2]]);
+      ctx.strokeStyle = "rgba(28,28,26,.06)"; ctx.beginPath(); ctx.moveTo(P[k].x, P[k].y); ctx.lineTo(g.x, g.y); ctx.stroke();
+    });
     // 線
     links.forEach(([a, b, kind]) => {
       const pa = P[a.i], pb = P[b.i]; if (!pa || !pb) return;

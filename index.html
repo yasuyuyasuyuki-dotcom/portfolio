@@ -882,11 +882,11 @@ async function renderField() {
       <div class="sec-head"><h2>WORKS</h2><span>作品</span></div>
       ${filtersHTML("field")}
       <div id="fieldRoot" class="fd-root"><p class="fd-wait">空間を準備しています…</p></div>
-      <p class="tl-note">これまでの作品から取り出した言葉と、デザインの考え方「Beyond」を、3つの軸（物↔情報、自分↔都市、記憶↔未来）の空間に置いています。同じ作品の言葉どうしは線でつながっています。</p>
+      <p class="tl-note">これまでの作品から取り出した言葉と、デザインの考え方「Beyond」を、3つの軸（物↔情報、自分↔都市、記憶↔未来）の空間に置いています。同じ作品の言葉どうしは線でつながっています。床の地形は、物↔情報・記憶↔未来の平面で言葉が集まる所ほど高くなるように、言葉の密度から立ち上げたランドスケープです。</p>
     </div>`;
   if (stopField) { stopField(); stopField = null; }
   try {
-    const { mountField } = await import("./field.js?v=2");
+    const { mountField } = await import("./field.js?v=3");
     const el = document.getElementById("fieldRoot");
     if (el) stopField = mountField(el, { works: state.works, esc, go: h => { location.hash = "#" + h; } });
   } catch (e) { console.error(e); const el = document.getElementById("fieldRoot"); if (el) el.innerHTML = `<p class="empty">読み込めませんでした</p>`; }
