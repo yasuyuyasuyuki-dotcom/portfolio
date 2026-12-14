@@ -120,6 +120,13 @@
   .d-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .embed-open{justify-self:end;margin-top:-32px}
   @media(max-width:760px){.d-embed{aspect-ratio:4/5}}
+  .essay{border-top:1px solid var(--line);padding-top:40px;display:grid;grid-template-columns:5fr 7fr;gap:56px}
+  .essay-h{font-family:var(--latin);font-weight:400;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--sub)}
+  .essay-h small{display:block;font-family:var(--mincho);font-size:12px;letter-spacing:.18em;margin-top:6px;text-transform:none}
+  .essay-body{font-family:var(--mincho);font-size:15px;line-height:2.2;letter-spacing:.06em;max-width:40em}
+  .essay-body .kw{border-bottom:1px solid var(--accent);color:var(--accent);cursor:pointer}
+  .essay .ed-hint{grid-column:2}
+  @media(max-width:760px){.essay{grid-template-columns:1fr;gap:20px}}
   .d-pair{display:grid;grid-template-columns:1fr 1fr;gap:32px}
   .d-pair .d-fig{aspect-ratio:4/3}
   /* thought field */
@@ -133,6 +140,7 @@
   .fd-w span{border-bottom:1px solid transparent;transition:border-color .3s,color .3s}
   .fd-w:hover span{border-bottom-color:var(--ink)}
   .fd-w.philo{font-family:var(--latin);font-style:italic;color:var(--sub);font-size:14px;cursor:default}
+  .fd-w.essay{font-size:12px;opacity:.85;font-style:italic}
   .fd-axl{position:absolute;left:0;top:0;font-family:var(--latin);font-size:11px;letter-spacing:.16em;color:var(--sub);white-space:nowrap}
   .fd-hint{position:absolute;left:16px;top:14px;font-size:11px;line-height:1.8;color:var(--sub);pointer-events:none}
   .fd-wait{font-family:var(--mincho);color:var(--sub);letter-spacing:.14em;animation:fdPulse 1.4s ease-in-out infinite}
@@ -887,10 +895,26 @@ async function renderField() {
     </div>`;
   if (stopField) { stopField(); stopField = null; }
   try {
-    const { mountField } = await import("./field.js?v=3");
+    const { mountField } = await import("./field.js?v=4");
     const el = document.getElementById("fieldRoot");
     if (el) stopField = mountField(el, { works: state.works, esc, go: h => { location.hash = "#" + h; } });
   } catch (e) { console.error(e); const el = document.getElementById("fieldRoot"); if (el) el.innerHTML = `<p class="empty">読み込めませんでした</p>`; }
+}
+
+// 作品ごとのエッセイ（誕生の過程や創作について）。【】で囲んだ言葉は Thought Scape に浮かぶ
+const essayKeywords = text => [...new Set([...String(text || "").matchAll(/【([^】\n]{1,24})】/g)].map(m => m[1].trim()).filter(Boolean))];
+function essayHTML(w, P) {
+  const editing = document.body.classList.contains("editing");
+  if (!editing && !w.essay?.trim()) return "";
+  const body = editing
+    ? E("div", `${P}.essay`, w.essay || "", "この作品が生まれるまでのこと、つくりながら考えたことを書いてください。キーワードは【】で囲むと Thought Scape に浮かびます。", "essay-body pre")
+    : `<div class="essay-body pre">${esc(w.essay).replace(/【([^】\n]{1,24})】/g, (m, k) => `<a class="kw" data-go="works/field" title="Thought Scape で見る">${k}</a>`)}</div>`;
+  const kws = essayKeywords(w.essay);
+  return `<section class="essay">
+    <h3 class="essay-h">Essay<small>エッセイ</small></h3>
+    ${body}
+    ${editing ? `<p class="ed-hint">【】で囲んだ言葉（${kws.length ? kws.map(esc).join("、") : "まだありません"}）は、保存すると Thought Scape にこの作品の言葉として加わります。</p>` : ""}
+  </section>`;
 }
 
 function renderWork(id) {
@@ -977,6 +1001,7 @@ function renderWork(id) {
         </div>
         <div class="d-fig">${media(img[3], "Image 4")}</div>
         ${extra.map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("")}`}
+        ${essayHTML(w, P)}
         <div class="d-nav">
           <button data-go="work/${prev.id}">← ${esc(prev.title)}</button>
           <button data-go="work/${next.id}">${esc(next.title)} →</button>

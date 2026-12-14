@@ -86,7 +86,16 @@ export function mountField(root, { works, esc, go }) {
     if (!w.title?.trim()) continue;
     const list = (Array.isArray(w.concepts) && w.concepts.length ? w.concepts : DEFAULT_CONCEPTS[w.id]) ||
       [[w.title, (CAT_POS[w.category] || [0, 0, 0]).map((v, k) => v + (hash(w.id + k) - 0.5) * 0.5), w.lead || w.subtitle || ""]];
-    list.forEach(([word, p, note]) => add({ word, p: p.map(v => v * R), note, from: w.title, work: w.id, cat: w.category }));
+    const own = list.map(([word, p, note]) => add({ word, p: p.map(v => v * R), note, from: w.title, work: w.id, cat: w.category }));
+    // エッセイの【】で囲んだ言葉：その作品の言葉のまわりに、自動で浮かべる
+    const center = [0, 1, 2].map(k => own.reduce((a, n) => a + n.p[k], 0) / own.length);
+    const have = new Set(own.map(n => n.word));
+    for (const m of String(w.essay || "").matchAll(/【([^】\n]{1,24})】/g)) {
+      const word = m[1].trim(); if (!word || have.has(word)) continue; have.add(word);
+      const th = hash(word + "a") * Math.PI * 2, ph = Math.acos(2 * hash(word + "b") - 1), r = R * (0.18 + 0.14 * hash(word + "c"));
+      const p = [center[0] + r * Math.sin(ph) * Math.cos(th), center[1] + r * Math.cos(ph), center[2] + r * Math.sin(ph) * Math.sin(th)].map(v => Math.max(-R, Math.min(R, v)));
+      add({ word, p, note: "エッセイより", from: w.title, work: w.id, cat: w.category, kind: "essay" });
+    }
   }
   PHILOSOPHY.forEach(([word, p, note]) => add({ word, p: p.map(v => v * R), note, from: "", kind: "philo" }));
   // 同じ作品のコンセプトどうしを細い線で結ぶ
