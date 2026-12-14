@@ -875,6 +875,7 @@ function renderTimeline() {
 }
 
 // Thought Scape：作品のコンセプトを3Dに浮かべ、2つをぶつけて新しい視点を生む（中身は field.js）
+const FIELD_NOTE = "これまでの作品から取り出した言葉と、デザインの考え方「Beyond」を、3つの軸（物↔情報、自分↔都市、記憶↔未来）の空間に置いています。同じ作品の言葉どうしは線でつながっています。床の地形は、物↔情報・記憶↔未来の平面で言葉が集まる所ほど高くなるように、言葉の密度から立ち上げたランドスケープです。";
 let stopField = null;
 async function renderField() {
   $("#v-works").innerHTML = `
@@ -882,7 +883,7 @@ async function renderField() {
       <div class="sec-head"><h2>WORKS</h2><span>作品</span></div>
       ${filtersHTML("field")}
       <div id="fieldRoot" class="fd-root"><p class="fd-wait">空間を準備しています…</p></div>
-      <p class="tl-note">これまでの作品から取り出した言葉と、デザインの考え方「Beyond」を、3つの軸（物↔情報、自分↔都市、記憶↔未来）の空間に置いています。同じ作品の言葉どうしは線でつながっています。床の地形は、物↔情報・記憶↔未来の平面で言葉が集まる所ほど高くなるように、言葉の密度から立ち上げたランドスケープです。</p>
+      ${E("p", "fieldNote", state.fieldNote ?? FIELD_NOTE, "ページ下の説明文", "tl-note pre")}
     </div>`;
   if (stopField) { stopField(); stopField = null; }
   try {
