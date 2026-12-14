@@ -559,6 +559,17 @@ if ((state.philosophyRev || 0) < 2) { state.philosophy = structuredClone(DEFAULT
 if (!Array.isArray(state.news)) state.news = [];
 if (!Array.isArray(state.topics)) state.topics = [];
 if (!Array.isArray(state.newsSeen)) state.newsSeen = state.works.map(w => w.id);
+// サイト側から足すお知らせ（key ごとに1回だけ。保存後は編集者モードで自由に変更・削除可）
+const DEFAULT_NEWS = [
+  { key: "news-thought-scape", date: "2026.12.14", tag: "works", text: "Works に「Thought Scape」を追加しました。これまでの作品の言葉を、立体の地形として眺められます。" },
+  { key: "news-oboegaki", date: "2026.12.14", tag: "info", text: "作品ページに「おぼえがき」の欄を設けました。制作の経緯や考えたことを、少しずつ書いていきます。" },
+  { key: "news-utsuwa-sheet", date: "2026.12.14", tag: "works", kind: "images", work: "utsuwa-no-minato", text: "「うつわの湊」に作品シートと模型写真を追加しました。" }
+];
+DEFAULT_NEWS.slice().reverse().forEach(({ key, ...item }) => {
+  if (state.newsSeen.includes(key)) return;
+  state.news.unshift({ ...item, auto: true });
+  state.newsSeen.push(key);
+});
 let savedImages = {};
 let savedProgress = {};
 const snapshotImages = () => {
