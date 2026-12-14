@@ -1,4 +1,4 @@
-// Thought Field：作品のコンセプトを3次元の空間に浮かべ、思考の広がりを眺める
+// Thought Scape：作品のコンセプトを3次元の空間に浮かべ、思考の広がりを眺める
 // index.html の renderField() から import して mountField(el, ctx) を呼ぶ。
 
 // 空間の3つの軸（-1〜1）

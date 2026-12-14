@@ -707,7 +707,7 @@ function filtersHTML(cat) {
     <span class="sep"></span>
     <a data-go="works/portfolio" class="${cat === "portfolio" ? "on" : ""}">Portfolio<sup>Book</sup></a>
     <a data-go="works/timeline" class="${cat === "timeline" ? "on" : ""}">Timeline<sup>Map</sup></a>
-    <a data-go="works/field" class="${cat === "field" ? "on" : ""}">Thought<sup>3D</sup></a>
+    <a data-go="works/field" class="${cat === "field" ? "on" : ""}">Thought Scape<sup>3D</sup></a>
   </div>`;
 }
 function bookCard() {
@@ -874,7 +874,7 @@ function renderTimeline() {
   const wrap = document.querySelector(".tl-wrap"); if (wrap) wrap.scrollLeft = wrap.scrollWidth;
 }
 
-// Thought：作品のコンセプトを3Dに浮かべ、2つをぶつけて新しい視点を生む（中身は field.js）
+// Thought Scape：作品のコンセプトを3Dに浮かべ、2つをぶつけて新しい視点を生む（中身は field.js）
 let stopField = null;
 async function renderField() {
   $("#v-works").innerHTML = `
