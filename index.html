@@ -124,7 +124,6 @@
   .essay-h{font-family:var(--latin);font-weight:400;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--sub)}
   .essay-h small{display:block;font-family:var(--mincho);font-size:12px;letter-spacing:.18em;margin-top:6px;text-transform:none}
   .essay-body{font-family:var(--mincho);font-size:15px;line-height:2.2;letter-spacing:.06em;max-width:40em}
-  .essay-body .kw{border-bottom:1px solid var(--accent);color:var(--accent);cursor:pointer}
   .essay .ed-hint{grid-column:2}
   @media(max-width:760px){.essay{grid-template-columns:1fr;gap:20px}}
   .d-pair{display:grid;grid-template-columns:1fr 1fr;gap:32px}
@@ -908,7 +907,7 @@ function essayHTML(w, P) {
   if (!editing && !w.essay?.trim()) return "";
   const body = editing
     ? E("div", `${P}.essay`, w.essay || "", "この作品が生まれるまでのこと、つくりながら考えたことを書いてください。キーワードは【】で囲むと Thought Scape に浮かびます。", "essay-body pre")
-    : `<div class="essay-body pre">${esc(w.essay).replace(/【([^】\n]{1,24})】/g, (m, k) => `<a class="kw" data-go="works/field" title="Thought Scape で見る">${k}</a>`)}</div>`;
+    : `<div class="essay-body pre">${esc(w.essay).replace(/【([^】\n]{1,24})】/g, (m, k) => k)}</div>`;
   const kws = essayKeywords(w.essay);
   return `<section class="essay">
     <h3 class="essay-h">Notes<small>おぼえがき</small></h3>
