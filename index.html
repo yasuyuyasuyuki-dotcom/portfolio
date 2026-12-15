@@ -177,6 +177,7 @@
   .d-body.shots .media{position:static}
   .d-body.shots .media.ph{position:relative;aspect-ratio:16/10}
   .d-body.shots .d-fig img{height:auto}
+  .d-fig.full video{display:block;width:auto;height:auto;max-width:100%;max-height:92vh;margin:0 auto}
   .d-fig.full img{width:auto;height:auto;max-width:100%;max-height:92vh;margin:0 auto;object-fit:contain}
   .d-text{display:grid;grid-template-columns:5fr 7fr;gap:56px}
   .d-text h3{font-family:var(--mincho);font-weight:400;font-size:20px;letter-spacing:.14em;line-height:1.8}
@@ -516,7 +517,7 @@ if (!DEMO) {
 const DEFAULT_IMAGES = {
   "the-view-from-the-water": ["images/the-view-from-the-water/01.webp"],
   "utsuwa-no-minato": ["images/utsuwa-no-minato/01.webp", "images/utsuwa-no-minato/02.webp", "images/utsuwa-no-minato/03.webp", "images/utsuwa-no-minato/sheet.webp", "images/utsuwa-no-minato/05.webp", "images/utsuwa-no-minato/06.webp"],
-  "work-mx4s160f": ["images/a-man/01.webp"],
+  "work-mx4s160f": ["images/a-man/01.webp", "images/a-man/crosswalk.mp4"],
   "work-mx4s8s8g": ["images/chinden-to-sosei/01.webp"],
   "work-mx72yl6i": ["images/kukan-no-dansho/01.webp"],
   "hondana": ["images/hondana/01.webp", "images/hondana/02.webp", "images/hondana/03.webp", "images/hondana/04.webp", "images/hondana/05.webp", "images/hondana/06.webp"],
@@ -670,7 +671,12 @@ function embedHTML(url, title) {
     <a class="visit embed-open" href="${esc(full.href)}" target="_blank" rel="noopener">大きな画面で見る ↗</a>`;
 }
 // 作品シートなど（ファイル名に sheet を含む画像）は切り抜かずに全体を見せる
-const fig = (src, label) => src && /sheet/i.test(src)
+// 動画（.mp4）は音なしで自動再生・ループ。同じ名前の .webp があれば読み込み前の静止画に使う
+const isVideo = src => /\.(mp4|webm|mov)(\?|$)/i.test(src || "");
+const isWhole = src => !!src && (/sheet/i.test(src) || isVideo(src));
+const fig = (src, label) => isVideo(src)
+  ? `<div class="d-fig full video"><video src="${esc(src)}" poster="${esc(src.replace(/\.(mp4|webm|mov)$/i, ".webp"))}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(label)}"></video></div>`
+  : src && /sheet/i.test(src)
   ? `<div class="d-fig full sheet"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy"></div>`
   : `<div class="d-fig">${media(src, label)}</div>`;
 const media = (src, label) => src
@@ -994,7 +1000,7 @@ function renderWork(id) {
         <span style="color:var(--sub)">1枚目：メイン（一覧・スライド）／2・3枚目：横並び／4枚目：横長／5枚目以降：下に続けて表示</span>
         ${img.length ? `<h5 style="margin-top:6px">画角の調整</h5>
         <span class="ed-hint">プレビューをドラッグするか、スライダーで見せる位置と拡大率を決めます。一覧・トップのスライド・作品ページのすべてに反映されます。</span>
-        <div class="fx-list">${img.map((src, n) => {
+        <div class="fx-list">${img.map((src, n) => { if (isVideo(src)) return "";
           const f = focusOf(src) || {}, x = f.x ?? 50, y = f.y ?? 50, z = f.z ?? 1;
           return `<div class="fx" data-src="${esc(src)}">
             <div class="fx-prev"><div class="media"><img src="${esc(src)}" alt="" style="${focusCSS(src)}"></div></div>
@@ -1031,12 +1037,13 @@ function renderWork(id) {
         </div>
         ${w.category === "project" ? progressHTML(w, P) : ""}
         ${w.embed && !document.body.classList.contains("editing") ? img.slice(1).map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("") : `
+        ${isWhole(img[1]) || isWhole(img[2]) ? img.slice(1).map(s => fig(s, "Image")).join("") : `
         <div class="d-pair">
           <div class="d-fig">${media(img[1], "Image 2")}</div>
           <div class="d-fig">${media(img[2], "Image 3")}</div>
         </div>
         ${fig(img[3], "Image 4")}
-        ${extra.map(s => fig(s, "Image")).join("")}`}
+        ${extra.map(s => fig(s, "Image")).join("")}`}`}
         ${essayHTML(w, P)}
         <div class="d-nav">
           <button data-go="work/${prev.id}">← ${esc(prev.title)}</button>
@@ -1073,6 +1080,7 @@ function renderWork(id) {
       pv.onpointerup = pv.onpointercancel = () => { pv.onpointermove = null; };
     };
   });
+  document.querySelectorAll("#v-work video[autoplay], video[autoplay]").forEach(v => { v.muted = true; v.play?.().catch(() => {}); });
   $("#edCat").onchange = e => { w.category = e.target.value; rerender(); };
   $("#edFeat").onchange = e => { w.featured = e.target.checked; markDirty(); };
   $("#edFull").onchange = e => { w.mainFull = e.target.checked; rerender(); };
