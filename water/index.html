@@ -13,7 +13,7 @@
   html,body{background:var(--bg);color:var(--ink);font-family:var(--latin);-webkit-font-smoothing:antialiased}
   a{color:inherit;text-decoration:none}
   .hero{position:relative;height:100vh;height:100svh;overflow:hidden}
-  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:pan-y}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
   .hero canvas{cursor:none}
   .boat{position:absolute;left:0;top:0;width:clamp(150px,15vw,230px);height:auto;z-index:3;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 6px rgba(0,0,0,.08))}
   .logo{position:absolute;left:var(--pad);top:var(--pad);z-index:5}
@@ -48,7 +48,7 @@
 <script>
 /* 水面。作品は水に映る像のように、境目をぼかして溶け合わせて置く。
    カーソル（指）は、カヤックを漕ぐ人。舟が進むと航跡が立ち、作品の像をゆらす。
-   舟の下の作品名が出て、押すとその作品へ。表示は四角い粒の濃淡だけ。 */
+   舟の下の作品名が出て、押すとその作品へ。 */
 const WORKS = [
   ["utsuwa-no-minato", "utsuwa-no-minato", "うつわの湊"],
   ["aman", "a-man", "A man lives in an invisible house"],
@@ -63,16 +63,15 @@ const WORKS = [
 ].map(([id, dir, title], i) => ({ id, title, i, src: `../images/${dir}/01.webp` }));
 
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d"), tip = document.getElementById("tip");
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
-const INK = [28, 28, 26], BG = [251, 251, 249];
-let W, H, STEP, GW, GH, base, edgeF, owner, h0, h1, img, grid, mouse = { x: -1, y: -1, on: false, px: -1, py: -1 };
+const BG = [251, 251, 249];
+let W, H, STEP, GW, GH, base, col, edgeF, owner, h0, h1, img, grid, mouse = { x: -1, y: -1, on: false, px: -1, py: -1 };
 
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 function layout() {
   const r = cv.getBoundingClientRect();
   W = r.width; H = r.height;
-  STEP = W < 700 ? 4 : 5;
+  STEP = W < 700 ? 2 : 3;
   GW = Math.ceil(W / STEP); GH = Math.ceil(H / STEP);
   cv.width = GW; cv.height = GH;
   img = ctx.createImageData(GW, GH);
@@ -108,13 +107,14 @@ function layout() {
     lc.drawImage(t, cx - dw / 2, cy - dh / 2);
   });
   const d = lc.getImageData(0, 0, GW, GH).data;
-  base = new Float32Array(GW * GH); edgeF = new Float32Array(GW * GH); owner = new Int8Array(GW * GH).fill(-1);
+  col = new Uint8ClampedArray(GW * GH * 3); base = new Float32Array(GW * GH); edgeF = new Float32Array(GW * GH); owner = new Int8Array(GW * GH).fill(-1);
   for (let k = 0; k < GW * GH; k++) {
     const lum = 1 - (.3 * d[k * 4] + .59 * d[k * 4 + 1] + .11 * d[k * 4 + 2]) / 255;
     // 画面の縁ほど水面を明るくして、名前やナビの文字を読みやすくする
     const x = k % GW, y = (k / GW) | 0, ex = Math.min(x, GW - 1 - x) / (GW * .1), ey = Math.min(y, GH - 1 - y) / (GH * .16);
     const edge = Math.min(1, ex, ey), fade = edge * edge * (3 - 2 * edge);
-    base[k] = Math.pow(Math.min(1, Math.max(0, (lum - .06) * 1.2)), 1.35) * fade; edgeF[k] = fade;
+    base[k] = lum * fade; edgeF[k] = fade;
+    for (let c = 0; c < 3; c++) col[k * 3 + c] = BG[c] + (d[k * 4 + c] - BG[c]) * fade;
   }
   // どの作品の上か（いちばん近い中心）
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
@@ -150,31 +150,22 @@ function render() {
   for (let y = 0; y < GH; y++) {
     const row = y * GW;
     for (let x = 0; x < GW; x++) {
-      const k = row + x;
-      let v;
+      const k = row + x, o = k * 4;
+      let s = k, light = 0;
       if (x > 0 && y > 0 && x < GW - 1 && y < GH - 1) {
-        // 水面の傾きで、映り込みをずらす（屈折）。斜面の明暗も少し足す
+        // 水面の傾きで、映り込みをずらす（屈折）。斜面の向きで明るさを少し変える
         const dx = h0[k + 1] - h0[k - 1], dy = h0[k + GW] - h0[k - GW];
         const sx = Math.min(GW - 1, Math.max(0, x + (dx * 4 | 0))), sy = Math.min(GH - 1, Math.max(0, y + (dy * 4 | 0)));
-        const sl = dx - dy;
-        v = base[sy * GW + sx] + (sl > 0 ? sl * .11 : sl * .05) * edgeF[k];
-      } else v = base[k];
-      const on = v > BAYER[(y & 3) * 4 + (x & 3)];
-      const c = on ? INK : BG, o = k * 4;
-      p[o] = c[0]; p[o + 1] = c[1]; p[o + 2] = c[2]; p[o + 3] = 255;
+        s = sy * GW + sx;
+        light = (dy - dx) * 9;
+      }
+      p[o] = col[s * 3] + light; p[o + 1] = col[s * 3 + 1] + light; p[o + 2] = col[s * 3 + 2] + light; p[o + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
 }
 
-function makeGrid() {
-  // 1マス＝1画素のキャンバスを拡大して表示しているので、隙間は CSS 側の背景で描く
-  const gap = Math.max(1, STEP * .22);
-  cv.style.maskImage = cv.style.webkitMaskImage =
-    `linear-gradient(90deg, #000 ${STEP - gap}px, transparent 0), linear-gradient(#000 ${STEP - gap}px, transparent 0)`;
-  cv.style.maskSize = cv.style.webkitMaskSize = `${STEP}px ${STEP}px`;
-  cv.style.maskComposite = "intersect"; cv.style.webkitMaskComposite = "source-in";
-}
+function makeGrid() {}
 
 // カーソルは、カヤックを漕ぐ人。作品という海を渡っていく
 const boatEl = document.getElementById("boat");
@@ -201,11 +192,11 @@ function frame(now) {
   if (sp > .4) {
     const len = boatEl.offsetWidth * .5, hx = Math.cos(heading), hy = Math.sin(heading);
     const sx = boat.x - hx * len * .85, sy = boat.y - hy * len * .85;
-    drop(sx / STEP, sy / STEP, 2, Math.min(3.5, sp * .5));
+    drop(sx / STEP, sy / STEP, Math.round(10 / STEP), Math.min(3.5, sp * .5));
     if ((now / 260 | 0) % 2 === 0) {
       // パドルが水をかく所
       const side = (now / 520 | 0) % 2 ? 1 : -1;
-      drop((boat.x - hx * len * .1 - hy * side * len * .32) / STEP, (boat.y - hy * len * .1 + hx * side * len * .32) / STEP, 2, Math.min(2.5, sp * .35));
+      drop((boat.x - hx * len * .1 - hy * side * len * .32) / STEP, (boat.y - hy * len * .1 + hx * side * len * .32) / STEP, Math.round(8 / STEP), Math.min(2.5, sp * .35));
     }
   }
   step(); render();
@@ -213,7 +204,7 @@ function frame(now) {
   // 舟の下にある作品
   const k = Math.floor(boat.y / STEP) * GW + Math.floor(boat.x / STEP);
   const w = k >= 0 && k < owner.length && owner[k] >= 0 ? WORKS[owner[k]] : null;
-  if (w && base[k] > .05) {
+  if (w && base[k] > .08) {
     tip.innerHTML = `${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b>`;
     const r = cv.getBoundingClientRect();
     tip.style.left = Math.min(r.left + boat.x + 30, innerWidth - tip.offsetWidth - 16) + "px"; tip.style.top = (r.top + boat.y + 34) + "px"; tip.style.opacity = 1;
