@@ -14,6 +14,8 @@
   a{color:inherit;text-decoration:none}
   .hero{position:relative;height:100vh;height:100svh;overflow:hidden}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:pan-y}
+  .hero canvas{cursor:none}
+  .boat{position:absolute;left:0;top:0;width:clamp(150px,15vw,230px);height:auto;z-index:3;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 6px rgba(0,0,0,.08))}
   .logo{position:absolute;left:var(--pad);top:var(--pad);z-index:5}
   .logo img{height:22px;display:block;opacity:.85}
   nav{position:absolute;right:var(--pad);bottom:var(--pad);z-index:5;display:grid;justify-items:end;gap:2px;font-size:clamp(16px,1.5vw,20px)}
@@ -35,6 +37,7 @@
 <body>
 <section class="hero">
   <canvas id="cv"></canvas>
+  <img class="boat" id="boat" src="boat.webp" alt="">
   <a class="logo" href="../#home" aria-label="Yasuyuki Miyamoto"><img src="../hand/logo-en.png" alt="YASUYUKI MIYAMOTO"></a>
   <p class="motto">Beyond,<br><i>by Redrawing</i></p>
   <nav><a href="../#works">Works</a><a href="../#topic">Topic</a><a href="../#about">About</a></nav>
@@ -44,7 +47,8 @@
 
 <script>
 /* 水面。作品は水に映る像のように、境目をぼかして溶け合わせて置く。
-   波はカーソル（指）でなぞったときだけ立ち、作品の像をゆらす。表示は四角い粒の濃淡だけ。 */
+   カーソル（指）は、カヤックを漕ぐ人。舟が進むと航跡が立ち、作品の像をゆらす。
+   舟の下の作品名が出て、押すとその作品へ。表示は四角い粒の濃淡だけ。 */
 const WORKS = [
   ["utsuwa-no-minato", "utsuwa-no-minato", "うつわの湊"],
   ["aman", "a-man", "A man lives in an invisible house"],
@@ -172,27 +176,56 @@ function makeGrid() {
   cv.style.maskComposite = "intersect"; cv.style.webkitMaskComposite = "source-in";
 }
 
-let hover = null, last = 0;
+// カーソルは、カヤックを漕ぐ人。作品という海を渡っていく
+const boatEl = document.getElementById("boat");
+const NATIVE = Math.atan2(118 - 376, 1373);   // 写真の中での舟の向き（艫から舳先へ）
+const boat = { x: 0, y: 0, a: -.2, vx: 1, vy: 0, flip: false, ready: false };
+let hover = null;
 function frame(now) {
-  // カーソルの軌跡に沿って波を立てる（カヤックの航跡のように）
-  if (mouse.on && mouse.px >= 0) {
-    const n = Math.ceil(Math.hypot(mouse.x - mouse.px, mouse.y - mouse.py) / (STEP * 2));
-    for (let i = 1; i <= Math.min(n, 12); i++) drop((mouse.px + (mouse.x - mouse.px) * i / n) / STEP, (mouse.py + (mouse.y - mouse.py) * i / n) / STEP, 2, 2.2);
+  if (!boat.ready) { boat.x = W * .3; boat.y = H * .56; boat.ready = true; mouse.x = boat.x; mouse.y = boat.y; }
+  // 舟はカーソルを少し遅れて追いかける
+  const tx = mouse.x, ty = mouse.y;
+  const px = boat.x, py = boat.y;
+  boat.x += (tx - boat.x) * .07; boat.y += (ty - boat.y) * .07;
+  const vx = boat.x - px, vy = boat.y - py, sp = Math.hypot(vx, vy);
+  if (sp > .3) { boat.vx += (vx / sp - boat.vx) * .12; boat.vy += (vy / sp - boat.vy) * .12; }
+  const heading = Math.atan2(boat.vy, boat.vx);
+  // 左へ進むときは左右を反転させる
+  const left = Math.cos(heading) < -.15, right = Math.cos(heading) > .15;
+  if (left) boat.flip = true; else if (right) boat.flip = false;
+  const rot = boat.flip ? heading - (Math.PI - NATIVE) : heading - NATIVE;
+  const bob = Math.sin(now / 700) * 1.5;
+  boatEl.style.transform = `translate(${boat.x}px,${boat.y + bob}px) translate(-50%,-62%) rotate(${rot}rad) scaleX(${boat.flip ? -1 : 1})`;
+
+  // 進んだぶんだけ、舟の後ろ（艫）と両脇に航跡を立てる
+  if (sp > .4) {
+    const len = boatEl.offsetWidth * .5, hx = Math.cos(heading), hy = Math.sin(heading);
+    const sx = boat.x - hx * len * .85, sy = boat.y - hy * len * .85;
+    drop(sx / STEP, sy / STEP, 2, Math.min(3.5, sp * .5));
+    if ((now / 260 | 0) % 2 === 0) {
+      // パドルが水をかく所
+      const side = (now / 520 | 0) % 2 ? 1 : -1;
+      drop((boat.x - hx * len * .1 - hy * side * len * .32) / STEP, (boat.y - hy * len * .1 + hx * side * len * .32) / STEP, 2, Math.min(2.5, sp * .35));
+    }
   }
-  mouse.px = mouse.x; mouse.py = mouse.y;
   step(); render();
 
-  const k = mouse.on ? Math.floor(mouse.y / STEP) * GW + Math.floor(mouse.x / STEP) : -1;
-  const w = k >= 0 && owner[k] >= 0 ? WORKS[owner[k]] : null;
-  if (w) { tip.innerHTML = `${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b>`; tip.style.left = Math.min(mouse.x, innerWidth - tip.offsetWidth - 24) + "px"; tip.style.top = mouse.cy + "px"; tip.style.opacity = 1; cv.style.cursor = "pointer"; }
-  else { tip.style.opacity = 0; cv.style.cursor = "default"; }
-  hover = w;
+  // 舟の下にある作品
+  const k = Math.floor(boat.y / STEP) * GW + Math.floor(boat.x / STEP);
+  const w = k >= 0 && k < owner.length && owner[k] >= 0 ? WORKS[owner[k]] : null;
+  if (w && base[k] > .05) {
+    tip.innerHTML = `${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b>`;
+    const r = cv.getBoundingClientRect();
+    tip.style.left = Math.min(r.left + boat.x + 30, innerWidth - tip.offsetWidth - 16) + "px"; tip.style.top = (r.top + boat.y + 34) + "px"; tip.style.opacity = 1;
+    hover = w;
+  } else { tip.style.opacity = 0; hover = null; }
   requestAnimationFrame(frame);
 }
 
-cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.cy = e.clientY; mouse.on = true; });
-cv.addEventListener("pointerleave", () => { mouse.on = false; mouse.px = -1; });
+cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.on = true; });
+cv.addEventListener("pointerdown", e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
 cv.addEventListener("click", () => { if (hover) location.href = `../#work/${hover.id}`; });
+boatEl.addEventListener("click", () => { if (hover) location.href = `../#work/${hover.id}`; });
 addEventListener("resize", () => { layout(); makeGrid(); });
 
 document.getElementById("list").innerHTML = WORKS.map(w => `<li><a href="../#work/${w.id}"><img src="${w.src}" alt="" loading="lazy"><p>${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b></p></a></li>`).join("");
