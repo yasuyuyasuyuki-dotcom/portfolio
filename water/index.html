@@ -18,10 +18,14 @@
   .boat{position:absolute;left:0;top:0;width:clamp(130px,12vw,200px);height:auto;z-index:3;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 6px rgba(0,0,0,.08))}
   .logo{position:absolute;left:var(--pad);top:var(--pad);z-index:5}
   .logo img{height:22px;display:block;opacity:.85}
-  nav{position:absolute;right:var(--pad);bottom:var(--pad);z-index:5;display:grid;justify-items:end;gap:2px;font-size:clamp(16px,1.5vw,20px)}
-  nav a{color:var(--sub);transition:color .3s} nav a:hover{color:var(--ink)}
-  .motto{position:absolute;left:var(--pad);bottom:var(--pad);z-index:5;font-size:clamp(16px,1.5vw,20px);line-height:1.35}
-  .motto i{color:var(--sub)}
+  /* ナビは本体のサイトと同じ手書きの文字で、右上に */
+  nav{position:absolute;right:var(--pad);top:var(--pad);z-index:5;display:flex;align-items:center;gap:28px}
+  nav a{line-height:0;padding-bottom:6px}
+  nav a img{display:block;opacity:.5;transition:opacity .3s}
+  nav a:hover img{opacity:1}
+  @media (max-width:640px){nav{gap:12px} nav a img{transform:scale(.78);transform-origin:right bottom} .logo img{height:16px}}
+  .motto{position:absolute;left:var(--pad);bottom:var(--pad);z-index:5;font-family:"Gill Sans MT","Gill Sans","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;font-size:12px;line-height:1.5;letter-spacing:.12em}
+  .motto i{font-style:normal;color:var(--sub)}
   .tip{position:fixed;z-index:6;pointer-events:none;font-size:12px;letter-spacing:.14em;background:var(--bg);padding:3px 7px;opacity:0;transition:opacity .25s;white-space:nowrap;transform:translate(14px,14px)}
   .tip b{font-family:var(--mincho);font-weight:400;margin-left:6px}
 </style>
@@ -32,7 +36,7 @@
   <img class="boat" id="boat" src="boat.webp" alt="">
   <a class="logo" href="../#home" aria-label="Yasuyuki Miyamoto"><img src="../hand/logo-en.png" alt="YASUYUKI MIYAMOTO"></a>
   <p class="motto">Beyond,<br><i>by Redrawing</i></p>
-  <nav><a href="../#works">Works</a><a href="../#topic">Topic</a><a href="../#about">About</a></nav>
+  <nav><a href="../#works" aria-label="Works"><img src="../hand/nav-works.png" alt="Works" style="height:24px"></a><a href="../#topic" aria-label="Topic"><img src="../hand/nav-topic.png" alt="Topic" style="height:23px;position:relative;top:1px"></a><a href="../#about" aria-label="About"><img src="../hand/nav-about.png" alt="About" style="height:23px"></a></nav>
 </section>
 <div class="tip" id="tip"></div>
 
