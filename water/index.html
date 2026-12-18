@@ -44,8 +44,7 @@
 
 <script>
 /* 水面。作品は水に映る像のように、境目をぼかして溶け合わせて置く。
-   それぞれの作品から時々しずくが落ちて波紋が広がり、重なり合う。
-   カーソル（指）でなぞると、そこにも波が立つ。表示は四角い粒の濃淡だけ。 */
+   波はカーソル（指）でなぞったときだけ立ち、作品の像をゆらす。表示は四角い粒の濃淡だけ。 */
 const WORKS = [
   ["utsuwa-no-minato", "utsuwa-no-minato", "うつわの湊"],
   ["aman", "a-man", "A man lives in an invisible house"],
@@ -175,11 +174,6 @@ function makeGrid() {
 
 let hover = null, last = 0;
 function frame(now) {
-  // 作品ごとに、ときどきしずくを落とす
-  for (const w of WORKS) if (now > w.next) {
-    drop(w.cx + (rnd() - .5) * w.rx * .6, w.cy + (rnd() - .5) * w.ry * .6, 4, 12 + rnd() * 6);
-    w.next = now + 2200 + rnd() * 3200;
-  }
   // カーソルの軌跡に沿って波を立てる（カヤックの航跡のように）
   if (mouse.on && mouse.px >= 0) {
     const n = Math.ceil(Math.hypot(mouse.x - mouse.px, mouse.y - mouse.py) / (STEP * 2));
@@ -204,7 +198,7 @@ addEventListener("resize", () => { layout(); makeGrid(); });
 document.getElementById("list").innerHTML = WORKS.map(w => `<li><a href="../#work/${w.id}"><img src="${w.src}" alt="" loading="lazy"><p>${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b></p></a></li>`).join("");
 
 Promise.all(WORKS.map(w => new Promise(res => { w.img = new Image(); w.img.onload = w.img.onerror = res; w.img.src = w.src; })))
-  .then(() => { layout(); makeGrid(); WORKS.forEach(w => drop(w.cx, w.cy, 4, 14)); requestAnimationFrame(frame); });
+  .then(() => { layout(); makeGrid(); requestAnimationFrame(frame); });
 </script>
 </body>
 </html>
