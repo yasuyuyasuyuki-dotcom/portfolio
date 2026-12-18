@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Water — Yasuyuki Miyamoto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&family=Zen+Old+Mincho:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#fbfbf9;--ink:#1c1c1a;--sub:#77756f;--line:#e3e1db;--latin:"EB Garamond","Zen Old Mincho",serif;--mincho:"Zen Old Mincho","EB Garamond",serif;--pad:clamp(18px,3.4vw,44px)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--latin);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .hero{position:relative;height:100vh;height:100svh;overflow:hidden}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:pan-y}
+  .logo{position:absolute;left:var(--pad);top:var(--pad);z-index:5}
+  .logo img{height:22px;display:block;opacity:.85}
+  nav{position:absolute;right:var(--pad);bottom:var(--pad);z-index:5;display:grid;justify-items:end;gap:2px;font-size:clamp(16px,1.5vw,20px)}
+  nav a{color:var(--sub);transition:color .3s} nav a:hover{color:var(--ink)}
+  .motto{position:absolute;left:var(--pad);bottom:var(--pad);z-index:5;font-size:clamp(16px,1.5vw,20px);line-height:1.35}
+  .motto i{color:var(--sub)}
+  .tip{position:fixed;z-index:6;pointer-events:none;font-size:12px;letter-spacing:.14em;background:var(--bg);padding:3px 7px;opacity:0;transition:opacity .25s;white-space:nowrap;transform:translate(14px,14px)}
+  .tip b{font-family:var(--mincho);font-weight:400;margin-left:6px}
+  .list{padding:clamp(80px,12vw,160px) var(--pad) clamp(60px,8vw,120px);max-width:1280px;margin:0 auto}
+  .list h2{font-weight:400;font-size:13px;letter-spacing:.24em;color:var(--sub);margin-bottom:40px}
+  .list ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:48px 32px}
+  .list img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#ecebe6;filter:grayscale(1);transition:filter .5s}
+  .list a:hover img{filter:none}
+  .list p{margin-top:10px;font-size:12px;letter-spacing:.12em;color:var(--sub)}
+  .list p b{font-family:var(--mincho);font-weight:400;color:var(--ink);margin-left:8px}
+  @media (max-width:640px){.list ul{grid-template-columns:1fr 1fr;gap:32px 14px}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <canvas id="cv"></canvas>
+  <a class="logo" href="../#home" aria-label="Yasuyuki Miyamoto"><img src="../hand/logo-en.png" alt="YASUYUKI MIYAMOTO"></a>
+  <p class="motto">Beyond,<br><i>by Redrawing</i></p>
+  <nav><a href="../#works">Works</a><a href="../#topic">Topic</a><a href="../#about">About</a></nav>
+</section>
+<section class="list"><h2>WORKS</h2><ul id="list"></ul></section>
+<div class="tip" id="tip"></div>
+
+<script>
+/* 水面。作品は水に映る像のように、境目をぼかして溶け合わせて置く。
+   それぞれの作品から時々しずくが落ちて波紋が広がり、重なり合う。
+   カーソル（指）でなぞると、そこにも波が立つ。表示は四角い粒の濃淡だけ。 */
+const WORKS = [
+  ["utsuwa-no-minato", "utsuwa-no-minato", "うつわの湊"],
+  ["aman", "a-man", "A man lives in an invisible house"],
+  ["yoi-no-to", "yoi-no-to", "光かそけき、宵の塔"],
+  ["the-view-from-the-water", "the-view-from-the-water", "水のまなざし"],
+  ["work-mx4s8s8g", "chinden-to-sosei", "沈殿と蘇生のダイナミズム"],
+  ["work-mx72yl6i", "kukan-no-dansho", "空間の断章"],
+  ["x", "x", "X"],
+  ["reimei", "reimei", "黎明"],
+  ["hondana", "hondana", "hondana"],
+  ["chiritsumo-buta", "chiritsumo-buta", "ちりつもぶた"]
+].map(([id, dir, title], i) => ({ id, title, i, src: `../images/${dir}/01.webp` }));
+
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d"), tip = document.getElementById("tip");
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+const INK = [28, 28, 26], BG = [251, 251, 249];
+let W, H, STEP, GW, GH, base, edgeF, owner, h0, h1, img, grid, mouse = { x: -1, y: -1, on: false, px: -1, py: -1 };
+
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function layout() {
+  const r = cv.getBoundingClientRect();
+  W = r.width; H = r.height;
+  STEP = W < 700 ? 4 : 5;
+  GW = Math.ceil(W / STEP); GH = Math.ceil(H / STEP);
+  cv.width = GW; cv.height = GH;
+  img = ctx.createImageData(GW, GH);
+  h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH);
+
+  // 作品を、ゆるい格子に少しずらして置く（大きめにして重ねる）
+  seed = 11;
+  const n = WORKS.length, cols = W < 700 ? 2 : W / H > 1.5 ? 4 : 3, rows = Math.ceil(n / cols);
+  const cw = GW / cols, ch = GH / rows;
+  const layer = document.createElement("canvas"); layer.width = GW; layer.height = GH;
+  const lc = layer.getContext("2d", { willReadFrequently: true });
+  lc.fillStyle = "#fff"; lc.fillRect(0, 0, GW, GH);
+  const weights = WORKS.map(() => new Float32Array(GW * GH));
+  WORKS.forEach((w, i) => {
+    const col = i % cols, row = Math.floor(i / cols);
+    const cx = (col + .5 + (rnd() - .5) * .5) * cw, cy = (row + .5 + (rnd() - .5) * .45) * ch;
+    const size = Math.max(cw, ch) * (1.35 + rnd() * .3);
+    const ar = w.img.naturalHeight / w.img.naturalWidth;
+    const dw = ar > 1 ? size / ar : size, dh = ar > 1 ? size : size * ar;
+    w.cx = cx; w.cy = cy; w.rx = dw / 2; w.ry = dh / 2;
+    w.next = performance.now() + 300 + rnd() * 2500;
+    // 縁をぼかした像を作って、乗算で重ねる（重なった所は溶け合う）
+    const t = document.createElement("canvas"); t.width = Math.ceil(dw); t.height = Math.ceil(dh);
+    const tc = t.getContext("2d");
+    tc.drawImage(w.img, 0, 0, dw, dh);
+    tc.globalCompositeOperation = "destination-in";
+    // 楕円にぼかす（像の比率に合わせて円を引き伸ばす）
+    tc.save(); tc.translate(dw / 2, dh / 2); tc.scale(dw / 2, dh / 2);
+    const g = tc.createRadialGradient(0, 0, .5, 0, 0, 1);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(.5, "rgba(0,0,0,.85)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    tc.fillStyle = g; tc.fillRect(-1, -1, 2, 2); tc.restore();
+    lc.globalCompositeOperation = "multiply";
+    lc.drawImage(t, cx - dw / 2, cy - dh / 2);
+  });
+  const d = lc.getImageData(0, 0, GW, GH).data;
+  base = new Float32Array(GW * GH); edgeF = new Float32Array(GW * GH); owner = new Int8Array(GW * GH).fill(-1);
+  for (let k = 0; k < GW * GH; k++) {
+    const lum = 1 - (.3 * d[k * 4] + .59 * d[k * 4 + 1] + .11 * d[k * 4 + 2]) / 255;
+    // 画面の縁ほど水面を明るくして、名前やナビの文字を読みやすくする
+    const x = k % GW, y = (k / GW) | 0, ex = Math.min(x, GW - 1 - x) / (GW * .1), ey = Math.min(y, GH - 1 - y) / (GH * .16);
+    const edge = Math.min(1, ex, ey), fade = edge * edge * (3 - 2 * edge);
+    base[k] = Math.pow(Math.min(1, Math.max(0, (lum - .06) * 1.2)), 1.35) * fade; edgeF[k] = fade;
+  }
+  // どの作品の上か（いちばん近い中心）
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    let best = -1, bd = 1;
+    WORKS.forEach((w, i) => { const dx = (x - w.cx) / w.rx, dy = (y - w.cy) / w.ry, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = i; } });
+    owner[y * GW + x] = best;
+  }
+}
+
+function drop(x, y, r, amp) {
+  x = Math.round(x); y = Math.round(y);
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+    const X = x + i, Y = y + j; if (X < 1 || Y < 1 || X >= GW - 1 || Y >= GH - 1) continue;
+    const d = Math.hypot(i, j); if (d > r) continue;
+    h0[Y * GW + X] += amp * (Math.cos(d / r * Math.PI) + 1) / 2;
+  }
+}
+
+function step() {
+  // 波の式（隣の高さの平均から、ひとつ前を引く）。少しずつ減衰させる
+  for (let y = 1; y < GH - 1; y++) {
+    const row = y * GW;
+    for (let x = 1; x < GW - 1; x++) {
+      const k = row + x;
+      h1[k] = ((h0[k - 1] + h0[k + 1] + h0[k - GW] + h0[k + GW]) * .5 - h1[k]) * .984;
+    }
+  }
+  const t = h0; h0 = h1; h1 = t;
+}
+
+function render() {
+  const p = img.data;
+  for (let y = 0; y < GH; y++) {
+    const row = y * GW;
+    for (let x = 0; x < GW; x++) {
+      const k = row + x;
+      let v;
+      if (x > 0 && y > 0 && x < GW - 1 && y < GH - 1) {
+        // 水面の傾きで、映り込みをずらす（屈折）。斜面の明暗も少し足す
+        const dx = h0[k + 1] - h0[k - 1], dy = h0[k + GW] - h0[k - GW];
+        const sx = Math.min(GW - 1, Math.max(0, x + (dx * 4 | 0))), sy = Math.min(GH - 1, Math.max(0, y + (dy * 4 | 0)));
+        const sl = dx - dy;
+        v = base[sy * GW + sx] + (sl > 0 ? sl * .11 : sl * .05) * edgeF[k];
+      } else v = base[k];
+      const on = v > BAYER[(y & 3) * 4 + (x & 3)];
+      const c = on ? INK : BG, o = k * 4;
+      p[o] = c[0]; p[o + 1] = c[1]; p[o + 2] = c[2]; p[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function makeGrid() {
+  // 1マス＝1画素のキャンバスを拡大して表示しているので、隙間は CSS 側の背景で描く
+  const gap = Math.max(1, STEP * .22);
+  cv.style.maskImage = cv.style.webkitMaskImage =
+    `linear-gradient(90deg, #000 ${STEP - gap}px, transparent 0), linear-gradient(#000 ${STEP - gap}px, transparent 0)`;
+  cv.style.maskSize = cv.style.webkitMaskSize = `${STEP}px ${STEP}px`;
+  cv.style.maskComposite = "intersect"; cv.style.webkitMaskComposite = "source-in";
+}
+
+let hover = null, last = 0;
+function frame(now) {
+  // 作品ごとに、ときどきしずくを落とす
+  for (const w of WORKS) if (now > w.next) {
+    drop(w.cx + (rnd() - .5) * w.rx * .6, w.cy + (rnd() - .5) * w.ry * .6, 4, 12 + rnd() * 6);
+    w.next = now + 2200 + rnd() * 3200;
+  }
+  // カーソルの軌跡に沿って波を立てる（カヤックの航跡のように）
+  if (mouse.on && mouse.px >= 0) {
+    const n = Math.ceil(Math.hypot(mouse.x - mouse.px, mouse.y - mouse.py) / (STEP * 2));
+    for (let i = 1; i <= Math.min(n, 12); i++) drop((mouse.px + (mouse.x - mouse.px) * i / n) / STEP, (mouse.py + (mouse.y - mouse.py) * i / n) / STEP, 2, 2.2);
+  }
+  mouse.px = mouse.x; mouse.py = mouse.y;
+  step(); render();
+
+  const k = mouse.on ? Math.floor(mouse.y / STEP) * GW + Math.floor(mouse.x / STEP) : -1;
+  const w = k >= 0 && owner[k] >= 0 ? WORKS[owner[k]] : null;
+  if (w) { tip.innerHTML = `${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b>`; tip.style.left = Math.min(mouse.x, innerWidth - tip.offsetWidth - 24) + "px"; tip.style.top = mouse.cy + "px"; tip.style.opacity = 1; cv.style.cursor = "pointer"; }
+  else { tip.style.opacity = 0; cv.style.cursor = "default"; }
+  hover = w;
+  requestAnimationFrame(frame);
+}
+
+cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.cy = e.clientY; mouse.on = true; });
+cv.addEventListener("pointerleave", () => { mouse.on = false; mouse.px = -1; });
+cv.addEventListener("click", () => { if (hover) location.href = `../#work/${hover.id}`; });
+addEventListener("resize", () => { layout(); makeGrid(); });
+
+document.getElementById("list").innerHTML = WORKS.map(w => `<li><a href="../#work/${w.id}"><img src="${w.src}" alt="" loading="lazy"><p>${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b></p></a></li>`).join("");
+
+Promise.all(WORKS.map(w => new Promise(res => { w.img = new Image(); w.img.onload = w.img.onerror = res; w.img.src = w.src; })))
+  .then(() => { layout(); makeGrid(); WORKS.forEach(w => drop(w.cx, w.cy, 4, 14)); requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
