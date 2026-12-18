@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plates — Yasuyuki Miyamoto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&family=Zen+Old+Mincho:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#fbfbf9;--ink:#1c1c1a;--sub:#77756f;--latin:"EB Garamond","Zen Old Mincho",serif;--mincho:"Zen Old Mincho","EB Garamond",serif;--pad:clamp(18px,3.4vw,44px)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg)}
+  body{background:var(--bg);color:var(--ink);font-family:var(--latin);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .scroller{height:340vh}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  .logo{position:fixed;left:var(--pad);top:var(--pad);z-index:5}
+  .logo img{height:22px;display:block;opacity:.85}
+  nav{position:fixed;right:var(--pad);bottom:var(--pad);z-index:5;display:grid;justify-items:end;gap:2px;font-size:clamp(16px,1.5vw,20px)}
+  nav a{color:var(--sub);transition:color .3s} nav a:hover{color:var(--ink)}
+  .plates{position:fixed;right:var(--pad);top:var(--pad);z-index:5;display:flex;gap:10px;font-size:12px;letter-spacing:.16em;color:var(--sub)}
+  .plates span{display:flex;align-items:center;gap:5px;opacity:.25;transition:opacity .4s}
+  .plates span.on{opacity:1}
+  .plates i{width:8px;height:8px;display:inline-block}
+  .hint{position:fixed;left:var(--pad);bottom:var(--pad);z-index:5;font-size:clamp(16px,1.5vw,20px);line-height:1.35;transition:opacity .5s}
+  .hint i{color:var(--sub)}
+  .tip{position:fixed;z-index:6;pointer-events:none;font-size:12px;letter-spacing:.14em;color:var(--ink);background:var(--bg);padding:3px 7px;opacity:0;transition:opacity .25s;white-space:nowrap;transform:translate(14px,14px)}
+  .tip b{font-family:var(--mincho);font-weight:400;margin-left:6px}
+  .grid{position:fixed;inset:0;z-index:4;pointer-events:none}
+  .grid a{position:absolute;display:block;opacity:0;transition:opacity .4s}
+  .grid.on a{pointer-events:auto}
+  .grid a span{position:absolute;left:0;right:0;overflow:hidden;text-overflow:ellipsis;top:100%;margin-top:7px;font-size:12px;letter-spacing:.12em;white-space:nowrap;color:var(--sub)}
+  .grid a span b{font-family:var(--mincho);font-weight:400;color:var(--ink);margin-right:8px}
+</style>
+</head>
+<body>
+<div class="scroller"></div>
+<canvas id="cv"></canvas>
+<a class="logo" href="../#home" aria-label="Yasuyuki Miyamoto"><img src="../hand/logo-en.png" alt="YASUYUKI MIYAMOTO"></a>
+<div class="plates" id="plates">
+  <span data-p="k"><i style="background:#1c1c1a"></i>K</span>
+  <span data-p="c"><i style="background:#00a0e0"></i>C</span>
+  <span data-p="m"><i style="background:#e4007f"></i>M</span>
+  <span data-p="y"><i style="background:#ffe100"></i>Y</span>
+</div>
+<p class="hint" id="hint">Works,<br><i>scroll to print</i></p>
+<div class="grid" id="grid"></div>
+<div class="tip" id="tip"></div>
+<nav><a href="../#works">Works</a><a href="../#topic">Topic</a><a href="../#about">About</a></nav>
+
+<script>
+/* 作品のコラージュを、印刷の版のように点で刷る。
+   はじめは墨（K）1版だけ。スクロールすると C・M・Y の版が順に重なって色がそろい、
+   同時にコラージュがほどけて、サムネイルが整列する。 */
+const WORKS = [
+  ["utsuwa-no-minato", "utsuwa-no-minato", "うつわの湊"],
+  ["aman", "a-man", "A man lives in an invisible house"],
+  ["yoi-no-to", "yoi-no-to", "光かそけき、宵の塔"],
+  ["the-view-from-the-water", "the-view-from-the-water", "水のまなざし"],
+  ["work-mx4s8s8g", "chinden-to-sosei", "沈殿と蘇生のダイナミズム"],
+  ["work-mx72yl6i", "kukan-no-dansho", "空間の断章"],
+  ["x", "x", "X"],
+  ["reimei", "reimei", "黎明"],
+  ["hondana", "hondana", "hondana"],
+  ["chiritsumo-buta", "chiritsumo-buta", "ちりつもぶた"]
+].map(([id, dir, title], i) => ({ id, title, i, src: `../images/${dir}/01.webp` }));
+// 重ねる順（下から）。明るい画面のアプリは下に、線の強い建築の絵を上に
+const Z = ["aman", "hondana", "yoi-no-to", "chiritsumo-buta", "reimei", "x", "work-mx72yl6i", "the-view-from-the-water", "utsuwa-no-minato", "work-mx4s8s8g"].map(id => WORKS.find(w => w.id === id));
+
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const off = document.createElement("canvas"), octx = off.getContext("2d", { willReadFrequently: true });
+const tip = document.getElementById("tip"), grid = document.getElementById("grid"), hint = document.getElementById("hint");
+const plateEls = [...document.querySelectorAll("#plates span")];
+const INK = { k: [28, 28, 26], c: [0, 160, 224], m: [228, 0, 127], y: [255, 225, 0] };
+// 4×4 の網（ディザ）で、濃いところほど点が増える
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+let W, H, DPR, STEP, GW, GH, mouse = { x: -999, y: -999, on: false }, t0 = performance.now();
+
+// 乱数（毎回同じコラージュになるように種を固定）
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const collage = WORKS.map(() => ({ dx: rnd() * 2 - 1, dy: rnd() * 2 - 1, r: (rnd() * 2 - 1) * .2, s: .8 + rnd() * .45 }));
+
+function layout() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  STEP = W < 700 ? 4 : 5;
+  GW = Math.ceil(W / STEP); GH = Math.ceil(H / STEP);
+  off.width = GW; off.height = GH;
+  // 整列したときのマス目（画面に収まるように）
+  const cols = W < 700 ? 2 : W < 1100 ? 3 : 5, rows = Math.ceil(WORKS.length / cols);
+  const padX = W < 700 ? 20 : Math.max(60, W * .08), top = W < 700 ? 86 : 110, bottom = W < 700 ? 120 : 110, gap = W < 700 ? 14 : 28, capH = 26;
+  let cw = (W - padX * 2 - gap * (cols - 1)) / cols, ch = cw * .72;
+  const maxH = (H - top - bottom - (gap + capH) * (rows - 1)) / rows;
+  if (ch > maxH) { ch = maxH; cw = ch / .72; }
+  const totalW = cw * cols + gap * (cols - 1), x0 = (W - totalW) / 2;
+  const totalH = ch * rows + (gap + capH) * (rows - 1), y0 = Math.max(top, (H - totalH) / 2 - capH / 2);
+  const base = Math.min(W, H) * (W < 700 ? .56 : .55);
+  WORKS.forEach((w, i) => {
+    const c = collage[i], col = i % cols, row = Math.floor(i / cols);
+    w.a = { x: W / 2 + c.dx * W * (W < 700 ? .1 : .15), y: H / 2 + c.dy * H * .13, r: c.r, w: base * c.s };
+    w.b = { x: x0 + col * (cw + gap) + cw / 2, y: y0 + row * (ch + gap + capH) + ch / 2, r: 0, w: cw, h: ch };
+  });
+  grid.innerHTML = WORKS.map(w => `<a href="../#work/${w.id}" style="left:${w.b.x - w.b.w / 2}px;top:${w.b.y - w.b.h / 2}px;width:${w.b.w}px;height:${w.b.h}px"><span><b>${String(w.i + 1).padStart(2, "0")}</b>${w.title}</span></a>`).join("");
+}
+
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// いまの位置・角度・大きさ（整列中は写真の比率から、整列後はマス目に合わせて切り抜く）
+function pose(w, p) {
+  const e = ease(p), ar = w.img.naturalHeight / w.img.naturalWidth;
+  const aw = w.a.w, ah = aw * ar;
+  return { x: lerp(w.a.x, w.b.x, e), y: lerp(w.a.y, w.b.y, e), r: lerp(w.a.r, 0, e), w: lerp(aw, w.b.w, e), h: lerp(ah, w.b.h, e) };
+}
+function drawCover(c, img, w, h) {
+  const ir = img.naturalWidth / img.naturalHeight, r = w / h;
+  let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+  if (ir > r) { sw = sh * r; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / r; sy = (img.naturalHeight - sh) / 2; }
+  c.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
+}
+function paint(c, p, scale) {
+  Z.forEach(w => {
+    const q = pose(w, p);
+    c.save(); c.translate(q.x * scale, q.y * scale); c.rotate(q.r);
+    drawCover(c, w.img, q.w * scale, q.h * scale);
+    c.restore();
+  });
+}
+// カーソルの下の作品（いちばん上に重なっているもの）
+function hit(x, y, p) {
+  for (let i = Z.length - 1; i >= 0; i--) {
+    const w = Z[i], q = pose(w, p), dx = x - q.x, dy = y - q.y;
+    const lx = dx * Math.cos(-q.r) - dy * Math.sin(-q.r), ly = dx * Math.sin(-q.r) + dy * Math.cos(-q.r);
+    if (Math.abs(lx) < q.w / 2 && Math.abs(ly) < q.h / 2) return w;
+  }
+  return null;
+}
+
+function frame(now) {
+  const t = (now - t0) / 1000;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const s = clamp(scrollY / Math.max(1, max));
+  const p = clamp(s / .75);                       // コラージュ → 整列
+  // 版が重なる順：K のあと C → M → Y、最後に写真そのものへ
+  const pl = { k: 1, c: clamp((s - .12) / .14), m: clamp((s - .3) / .14), y: clamp((s - .48) / .14) };
+  const photo = clamp((s - .78) / .16);
+  plateEls.forEach(el => el.classList.toggle("on", pl[el.dataset.p] > .5));
+  hint.style.opacity = s > .05 ? 0 : 1;
+  grid.classList.toggle("on", photo > .9);
+  grid.querySelectorAll("a").forEach(a => a.style.opacity = photo);
+
+  // 小さく描いて、1画素＝網の1マスとして読む
+  octx.setTransform(1, 0, 0, 1, 0, 0);
+  octx.fillStyle = "#fff"; octx.fillRect(0, 0, GW, GH);
+  paint(octx, p, 1 / STEP);
+  const d = octx.getImageData(0, 0, GW, GH).data;
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#fbfbf9"; ctx.fillRect(0, 0, W, H);
+  const dotA = 1 - photo;
+  if (dotA > 0) {
+    ctx.globalAlpha = dotA;
+    ctx.globalCompositeOperation = "multiply";
+    const mx = mouse.x, my = mouse.y, R = W < 700 ? 90 : 150, sz = STEP * .78;
+    // 版ごとに少しずらして刷る（実際の印刷の網角度のずれのように）
+    const plates = [["k", 0, 0], ["c", .5, 0], ["m", 0, .5], ["y", .5, .5]];
+    for (const [key, ox, oy] of plates) {
+      const amt = pl[key]; if (amt <= 0) continue;
+      const [r, g, b] = INK[key];
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+        const o = (gy * GW + gx) * 4;
+        const R_ = d[o] / 255, G_ = d[o + 1] / 255, B_ = d[o + 2] / 255;
+        const k = 1 - Math.max(R_, G_, B_);
+        let v;
+        if (key === "k") {
+          // 墨1版のときは明るさそのもの。色版が重なるほど、墨は黒い所だけに引いていく
+          const lum = clamp((1 - (.3 * R_ + .59 * G_ + .11 * B_) - .06) * 1.35);
+          v = lerp(lum, k, Math.max(pl.c, pl.m, pl.y));
+        } else {
+          const ch = key === "c" ? R_ : key === "m" ? G_ : B_;
+          v = k >= 1 ? 0 : (1 - ch - k) / (1 - k);
+          v *= amt;
+        }
+        let x = gx * STEP + ox * STEP, y = gy * STEP + oy * STEP;
+        // カーソルのまわりは波紋のように揺らぐ
+        if (mouse.on) {
+          const dx = x - mx, dy = y - my, dist = Math.hypot(dx, dy);
+          if (dist < R) {
+            const f = 1 - dist / R, wv = Math.sin(dist / 9 - t * 7) * f * f;
+            x += dx / (dist || 1) * wv * 5; y += dy / (dist || 1) * wv * 5;
+            v = clamp(v + wv * .25);
+          }
+        }
+        if (v > BAYER[(gy & 3) * 4 + (gx & 3)]) ctx.fillRect(x, y, sz, sz);
+      }
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+  if (photo > 0) { ctx.globalAlpha = photo; paint(ctx, p, 1); ctx.globalAlpha = 1; }
+
+  // カーソルの下の作品名
+  const w = mouse.on && photo < .9 ? hit(mouse.x, mouse.y, p) : null;
+  if (w) { tip.innerHTML = `${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b>`; tip.style.left = Math.min(mouse.x, W - tip.offsetWidth - 24) + "px"; tip.style.top = mouse.y + "px"; tip.style.opacity = 1; cv.style.cursor = "pointer"; }
+  else { tip.style.opacity = 0; cv.style.cursor = "default"; }
+  frame.hover = w;
+  requestAnimationFrame(frame);
+}
+
+addEventListener("pointermove", e => { mouse = { x: e.clientX, y: e.clientY, on: true }; });
+addEventListener("pointerleave", () => { mouse.on = false; });
+document.addEventListener("mouseleave", () => { mouse.on = false; });
+cv.addEventListener("click", () => { if (frame.hover) location.href = `../#work/${frame.hover.id}`; });
+addEventListener("resize", layout);
+
+Promise.all(WORKS.map(w => new Promise(res => { w.img = new Image(); w.img.onload = w.img.onerror = res; w.img.src = w.src; })))
+  .then(() => { layout(); requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
