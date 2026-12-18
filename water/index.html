@@ -10,7 +10,7 @@
 <style>
   :root{--bg:#fbfbf9;--ink:#1c1c1a;--sub:#77756f;--line:#e3e1db;--latin:"EB Garamond","Zen Old Mincho",serif;--mincho:"Zen Old Mincho","EB Garamond",serif;--pad:clamp(18px,3.4vw,44px)}
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{background:var(--bg);color:var(--ink);font-family:var(--latin);-webkit-font-smoothing:antialiased}
+  html,body{overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--latin);-webkit-font-smoothing:antialiased}
   a{color:inherit;text-decoration:none}
   .hero{position:relative;height:100vh;height:100svh;overflow:hidden}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
@@ -24,14 +24,6 @@
   .motto i{color:var(--sub)}
   .tip{position:fixed;z-index:6;pointer-events:none;font-size:12px;letter-spacing:.14em;background:var(--bg);padding:3px 7px;opacity:0;transition:opacity .25s;white-space:nowrap;transform:translate(14px,14px)}
   .tip b{font-family:var(--mincho);font-weight:400;margin-left:6px}
-  .list{padding:clamp(80px,12vw,160px) var(--pad) clamp(60px,8vw,120px);max-width:1280px;margin:0 auto}
-  .list h2{font-weight:400;font-size:13px;letter-spacing:.24em;color:var(--sub);margin-bottom:40px}
-  .list ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:48px 32px}
-  .list img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#ecebe6;filter:grayscale(1);transition:filter .5s}
-  .list a:hover img{filter:none}
-  .list p{margin-top:10px;font-size:12px;letter-spacing:.12em;color:var(--sub)}
-  .list p b{font-family:var(--mincho);font-weight:400;color:var(--ink);margin-left:8px}
-  @media (max-width:640px){.list ul{grid-template-columns:1fr 1fr;gap:32px 14px}}
 </style>
 </head>
 <body>
@@ -42,7 +34,6 @@
   <p class="motto">Beyond,<br><i>by Redrawing</i></p>
   <nav><a href="../#works">Works</a><a href="../#topic">Topic</a><a href="../#about">About</a></nav>
 </section>
-<section class="list"><h2>WORKS</h2><ul id="list"></ul></section>
 <div class="tip" id="tip"></div>
 
 <script>
@@ -205,7 +196,6 @@ cv.addEventListener("click", () => { if (hover) location.href = `../#work/${hove
 boatEl.addEventListener("click", () => { if (hover) location.href = `../#work/${hover.id}`; });
 addEventListener("resize", () => { layout(); makeGrid(); });
 
-document.getElementById("list").innerHTML = WORKS.map(w => `<li><a href="../#work/${w.id}"><img src="${w.src}" alt="" loading="lazy"><p>${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b></p></a></li>`).join("");
 
 Promise.all(WORKS.map(w => new Promise(res => { w.img = new Image(); w.img.onload = w.img.onerror = res; w.img.src = w.src; })))
   .then(() => { layout(); makeGrid(); requestAnimationFrame(frame); });
