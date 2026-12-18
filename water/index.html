@@ -15,7 +15,7 @@
   .hero{position:relative;height:100vh;height:100svh;overflow:hidden}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
   .hero canvas{cursor:none}
-  .boat{position:absolute;left:0;top:0;width:clamp(150px,15vw,230px);height:auto;z-index:3;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 6px rgba(0,0,0,.08))}
+  .boat{position:absolute;left:0;top:0;width:clamp(130px,12vw,200px);height:auto;z-index:3;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 6px rgba(0,0,0,.08))}
   .logo{position:absolute;left:var(--pad);top:var(--pad);z-index:5}
   .logo img{height:22px;display:block;opacity:.85}
   nav{position:absolute;right:var(--pad);bottom:var(--pad);z-index:5;display:grid;justify-items:end;gap:2px;font-size:clamp(16px,1.5vw,20px)}
@@ -77,51 +77,36 @@ function layout() {
   img = ctx.createImageData(GW, GH);
   h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH);
 
-  // 作品を、ゆるい格子に少しずらして置く（大きめにして重ねる）
-  seed = 11;
-  const n = WORKS.length, cols = W < 700 ? 2 : W / H > 1.5 ? 4 : 3, rows = Math.ceil(n / cols);
-  const cw = GW / cols, ch = GH / rows;
+  // 作品は、余白を大きくとった格子に整然と並べ、30% の濃さで水面に映す
+  const n = WORKS.length, mobile = W < 700, cols = mobile ? 2 : 5, rows = Math.ceil(n / cols);
+  const AR = .75, OPACITY = .3;
+  const gapR = mobile ? .07 : .045;                       // マスの間（画面幅に対して）
+  let cw = (GW * (mobile ? .72 : .62) - GW * gapR * (cols - 1)) / cols, ch = cw * AR;
+  const maxH = (GH * (mobile ? .62 : .56) - GW * gapR * (rows - 1)) / rows;
+  if (ch > maxH) { ch = maxH; cw = ch / AR; }
+  const gap = GW * gapR, totalW = cw * cols + gap * (cols - 1), totalH = ch * rows + gap * (rows - 1);
+  const x0 = (GW - totalW) / 2, y0 = (GH - totalH) / 2;
   const layer = document.createElement("canvas"); layer.width = GW; layer.height = GH;
   const lc = layer.getContext("2d", { willReadFrequently: true });
-  lc.fillStyle = "#fff"; lc.fillRect(0, 0, GW, GH);
-  const weights = WORKS.map(() => new Float32Array(GW * GH));
+  lc.fillStyle = `rgb(${BG})`; lc.fillRect(0, 0, GW, GH);
+  lc.globalAlpha = OPACITY;
   WORKS.forEach((w, i) => {
-    const col = i % cols, row = Math.floor(i / cols);
-    const cx = (col + .5 + (rnd() - .5) * .5) * cw, cy = (row + .5 + (rnd() - .5) * .45) * ch;
-    const size = Math.max(cw, ch) * (1.35 + rnd() * .3);
-    const ar = w.img.naturalHeight / w.img.naturalWidth;
-    const dw = ar > 1 ? size / ar : size, dh = ar > 1 ? size : size * ar;
-    w.cx = cx; w.cy = cy; w.rx = dw / 2; w.ry = dh / 2;
-    w.next = performance.now() + 300 + rnd() * 2500;
-    // 縁をぼかした像を作って、乗算で重ねる（重なった所は溶け合う）
-    const t = document.createElement("canvas"); t.width = Math.ceil(dw); t.height = Math.ceil(dh);
-    const tc = t.getContext("2d");
-    tc.drawImage(w.img, 0, 0, dw, dh);
-    tc.globalCompositeOperation = "destination-in";
-    // 楕円にぼかす（像の比率に合わせて円を引き伸ばす）
-    tc.save(); tc.translate(dw / 2, dh / 2); tc.scale(dw / 2, dh / 2);
-    const g = tc.createRadialGradient(0, 0, .5, 0, 0, 1);
-    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(.5, "rgba(0,0,0,.85)"); g.addColorStop(1, "rgba(0,0,0,0)");
-    tc.fillStyle = g; tc.fillRect(-1, -1, 2, 2); tc.restore();
-    lc.globalCompositeOperation = "multiply";
-    lc.drawImage(t, cx - dw / 2, cy - dh / 2);
+    const x = x0 + (i % cols) * (cw + gap), y = y0 + Math.floor(i / cols) * (ch + gap);
+    w.x0 = x; w.y0 = y; w.x1 = x + cw; w.y1 = y + ch; w.cx = x + cw / 2; w.cy = y + ch / 2;
+    const iw = w.img.naturalWidth, ih = w.img.naturalHeight, r = cw / ch;
+    let sw = iw, sh = ih, sx = 0, sy = 0;
+    if (iw / ih > r) { sw = ih * r; sx = (iw - sw) / 2; } else { sh = iw / r; sy = (ih - sh) / 2; }
+    lc.drawImage(w.img, sx, sy, sw, sh, x, y, cw, ch);
   });
+  lc.globalAlpha = 1;
   const d = lc.getImageData(0, 0, GW, GH).data;
-  col = new Uint8ClampedArray(GW * GH * 3); base = new Float32Array(GW * GH); edgeF = new Float32Array(GW * GH); owner = new Int8Array(GW * GH).fill(-1);
-  for (let k = 0; k < GW * GH; k++) {
-    const lum = 1 - (.3 * d[k * 4] + .59 * d[k * 4 + 1] + .11 * d[k * 4 + 2]) / 255;
-    // 画面の縁ほど水面を明るくして、名前やナビの文字を読みやすくする
-    const x = k % GW, y = (k / GW) | 0, ex = Math.min(x, GW - 1 - x) / (GW * .1), ey = Math.min(y, GH - 1 - y) / (GH * .16);
-    const edge = Math.min(1, ex, ey), fade = edge * edge * (3 - 2 * edge);
-    base[k] = lum * fade; edgeF[k] = fade;
-    for (let c = 0; c < 3; c++) col[k * 3 + c] = BG[c] + (d[k * 4 + c] - BG[c]) * fade;
-  }
-  // どの作品の上か（いちばん近い中心）
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-    let best = -1, bd = 1;
-    WORKS.forEach((w, i) => { const dx = (x - w.cx) / w.rx, dy = (y - w.cy) / w.ry, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = i; } });
-    owner[y * GW + x] = best;
-  }
+  col = new Uint8ClampedArray(GW * GH * 3); base = new Float32Array(GW * GH); edgeF = new Float32Array(GW * GH).fill(1); owner = new Int8Array(GW * GH).fill(-1);
+  for (let k = 0; k < GW * GH; k++) for (let c = 0; c < 3; c++) col[k * 3 + c] = d[k * 4 + c];
+  WORKS.forEach((w, i) => {
+    for (let y = Math.floor(w.y0); y < Math.ceil(w.y1); y++) for (let x = Math.floor(w.x0); x < Math.ceil(w.x1); x++) {
+      const k = y * GW + x; owner[k] = i; base[k] = 1;
+    }
+  });
 }
 
 function drop(x, y, r, amp) {
@@ -204,6 +189,7 @@ function frame(now) {
   // 舟の下にある作品
   const k = Math.floor(boat.y / STEP) * GW + Math.floor(boat.x / STEP);
   const w = k >= 0 && k < owner.length && owner[k] >= 0 ? WORKS[owner[k]] : null;
+  if (w && w !== hover) drop(w.cx, w.cy, Math.round(14 / STEP), 10);   // 舟が作品に乗ると、その作品から波紋が広がる
   if (w && base[k] > .08) {
     tip.innerHTML = `${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b>`;
     const r = cv.getBoundingClientRect();
