@@ -204,14 +204,26 @@ boatEl.addEventListener("click", () => { if (hover) location.href = `../#work/${
 addEventListener("resize", () => { layout(); makeGrid(); });
 
 
-// 右下：いまの木場潟（石川県小松市）の天気・気温・風速。Open-Meteo（登録不要）から10分ごとに読む
+// 右下：漕いできた水辺のどこか1か所（開くたびにランダム）の、いまの天気・気温・風。Open-Meteo（登録不要）から10分ごとに読む
+const SPOTS = [
+  ["Ashiya, Hyogo", 34.715, 135.305],
+  ["Kibagata, Ishikawa", 36.383, 136.478],
+  ["Lake Onsui, Hyogo", 35.18, 134.49],
+  ["Seta, Shiga", 34.965, 135.906],
+  ["Lake Gassan, Yamagata", 38.43, 140.05],
+  ["Sea Forest Waterway, Tokyo", 35.605, 139.808]
+];
+const SPOT = SPOTS[Math.floor(Math.random() * SPOTS.length)];
 const WX = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm" };
+const DIR = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 async function weather() {
   const el = document.getElementById("weather");
   try {
-    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=36.383&longitude=136.478&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo");
+    const [name, lat, lon] = SPOT;
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo`);
     const c = (await r.json()).current;
-    el.innerHTML = `Kibagata, Ishikawa<br><i>${WX[c.weather_code] || "—"}, ${c.temperature_2m.toFixed(1)}°C, wind ${c.wind_speed_10m.toFixed(1)} m/s</i>`;
+    const dir = DIR[Math.round(c.wind_direction_10m / 45) % 8];
+    el.innerHTML = `${name}<br><i>${WX[c.weather_code] || "—"}, ${c.temperature_2m.toFixed(1)}°C<br>Wind ${dir} ${c.wind_speed_10m.toFixed(1)} m/s</i>`;
     el.style.opacity = 1;
   } catch (e) { el.style.opacity = 0; }
 }
