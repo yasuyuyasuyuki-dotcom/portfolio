@@ -26,6 +26,8 @@
   @media (max-width:640px){nav{gap:12px} nav a img{transform:scale(.78);transform-origin:right bottom} .logo img{height:16px}}
   .motto{position:absolute;left:var(--pad);bottom:var(--pad);z-index:5;font-family:"Gill Sans MT","Gill Sans","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;font-size:12px;line-height:1.5;letter-spacing:.12em}
   .motto i{font-style:normal;color:var(--sub)}
+  .weather{position:absolute;right:var(--pad);bottom:var(--pad);z-index:5;text-align:right;font-family:"Gill Sans MT","Gill Sans","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;font-size:12px;line-height:1.5;letter-spacing:.12em;opacity:0;transition:opacity .8s;font-variant-numeric:tabular-nums}
+  .weather i{font-style:normal;color:var(--sub)}
   .tip{position:fixed;z-index:6;pointer-events:none;font-size:12px;letter-spacing:.14em;background:var(--bg);padding:3px 7px;opacity:0;transition:opacity .25s;white-space:nowrap;transform:translate(14px,14px)}
   .tip b{font-family:var(--mincho);font-weight:400;margin-left:6px}
 </style>
@@ -35,6 +37,7 @@
   <canvas id="cv"></canvas>
   <img class="boat" id="boat" src="boat.webp" alt="">
   <a class="logo" href="../#home" aria-label="Yasuyuki Miyamoto"><img src="../hand/logo-en.png" alt="YASUYUKI MIYAMOTO"></a>
+  <p class="weather" id="weather"></p>
   <p class="motto">Beyond,<br><i>by Redrawing</i></p>
   <nav><a href="../#works" aria-label="Works"><img src="../hand/nav-works.png" alt="Works" style="height:24px"></a><a href="../#topic" aria-label="Topic"><img src="../hand/nav-topic.png" alt="Topic" style="height:23px;position:relative;top:1px"></a><a href="../#about" aria-label="About"><img src="../hand/nav-about.png" alt="About" style="height:23px"></a></nav>
 </section>
@@ -200,6 +203,19 @@ cv.addEventListener("click", () => { if (hover) location.href = `../#work/${hove
 boatEl.addEventListener("click", () => { if (hover) location.href = `../#work/${hover.id}`; });
 addEventListener("resize", () => { layout(); makeGrid(); });
 
+
+// 右下：いまの木場潟（石川県小松市）の天気・気温・風速。Open-Meteo（登録不要）から10分ごとに読む
+const WX = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm" };
+async function weather() {
+  const el = document.getElementById("weather");
+  try {
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=36.383&longitude=136.478&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo");
+    const c = (await r.json()).current;
+    el.innerHTML = `Kibagata, Ishikawa<br><i>${WX[c.weather_code] || "—"}, ${c.temperature_2m.toFixed(1)}°C, wind ${c.wind_speed_10m.toFixed(1)} m/s</i>`;
+    el.style.opacity = 1;
+  } catch (e) { el.style.opacity = 0; }
+}
+weather(); setInterval(weather, 10 * 60 * 1000);
 
 Promise.all(WORKS.map(w => new Promise(res => { w.img = new Image(); w.img.onload = w.img.onerror = res; w.img.src = w.src; })))
   .then(() => { layout(); makeGrid(); requestAnimationFrame(frame); });
