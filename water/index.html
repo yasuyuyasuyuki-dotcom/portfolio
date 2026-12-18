@@ -201,9 +201,16 @@ function frame(now) {
 }
 
 cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.on = true; });
-cv.addEventListener("pointerdown", e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
-cv.addEventListener("click", () => { if (hover) location.href = `../#work/${hover.id}`; });
-boatEl.addEventListener("click", () => { if (hover) location.href = `../#work/${hover.id}`; });
+// スマホでは、1回目のタップで舟がそこへ漕いでいく。舟が作品の上で止まってから、もう一度その舟の辺りをタップすると作品へ
+let armed = false;
+cv.addEventListener("pointerdown", e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const resting = Math.hypot(mouse.x - boat.x, mouse.y - boat.y) < 10;
+  armed = e.pointerType !== "touch" || (!!hover && resting && Math.hypot(x - boat.x, y - boat.y) < 70);
+  if (e.pointerType === "touch" && armed) return;
+  mouse.x = x; mouse.y = y;
+});
+cv.addEventListener("click", () => { if (armed && hover) location.href = `../#work/${hover.id}`; armed = false; });
 addEventListener("resize", () => { layout(); makeGrid(); });
 
 

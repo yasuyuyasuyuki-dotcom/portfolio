@@ -309,12 +309,20 @@
   .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;padding:8px 16px;border-radius:4px;opacity:0;transition:opacity .3s;z-index:80;pointer-events:none}
   .toast.on{opacity:1}
 
+  /* 上部のロゴとタブは、トップ（水面のページ）と同じ位置・大きさにそろえる */
+  header{--hp:clamp(18px,3.4vw,44px);padding:var(--hp) var(--hp) 18px;align-items:flex-start;flex-wrap:nowrap}
+  header .logo{display:block;line-height:0}
+  header .logo .hw-en{height:22px;display:block;opacity:.85}
+  nav.tabs a[data-go="home"]{display:none}
   @media (max-width:900px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:640px){
     nav.tabs{gap:18px;font-size:14px}
     .logo small{display:none}
     .logo .hw-en{height:21px}
-    nav.tabs a img.hw{transform:scale(.88);transform-origin:center bottom}
+    header .logo .hw-en{height:15px}
+    nav.tabs{gap:20px;margin-top:-2px}
+    nav.tabs a{padding-bottom:0}
+    nav.tabs a img.hw{height:17px!important;width:auto;top:0!important;transform:none}
     .slides{height:62vh}
     .grid{grid-template-columns:1fr;gap:44px}
     .about,.d-head,.d-text,.d-pair{grid-template-columns:1fr;gap:28px}
