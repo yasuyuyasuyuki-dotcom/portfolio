@@ -543,7 +543,8 @@ const DEFAULT_IMAGES = {
   "work-mx72yl6i": ["images/kukan-no-dansho/01.webp"],
   "hondana": ["images/hondana/01.webp", "images/hondana/02.webp", "images/hondana/03.webp", "images/hondana/04.webp", "images/hondana/05.webp", "images/hondana/06.webp"],
   "chiritsumo-buta": ["images/chiritsumo-buta/01.webp", "images/chiritsumo-buta/02.webp", "images/chiritsumo-buta/03.webp", "images/chiritsumo-buta/04.webp"],
-  "focus-timer": ["images/focus-timer/01.webp", "images/focus-timer/02.webp", "images/focus-timer/03.webp"]
+  "focus-timer": ["images/focus-timer/01.webp", "images/focus-timer/02.webp", "images/focus-timer/03.webp"],
+  "be-big": ["images/be-big/01.webp", "images/be-big/02.webp", "images/be-big/03.webp", "images/be-big/04.webp"]
 };
 // サイト側から足した作品（まだ一度も保存されていない＝newsSeen にないときだけ追加。保存後は編集者モードで自由に変更・削除可）
 const DEFAULT_NEW_WORKS = [
@@ -564,7 +565,13 @@ const DEFAULT_NEW_WORKS = [
     year: "2026", type: "Webアプリ", stack: "HTML / JavaScript / Google Calendar API / Vercel", platform: "Web（ホーム画面に追加すると全画面）", role: "企画・デザイン・実装",
     lead: "集中の時間と、今の時刻を一枚に。",
     text: "25分の集中と休憩をくり返すポモドーロタイマー。Appleの「時計」アプリを手本に、画面いっぱいの細い数字と丸いボタンで構成した。時計画面に切り替えると、アナログ時計と今月のカレンダー、Googleカレンダーから読み込んだ次の予定を並べて表示する。",
-    images: ["images/focus-timer/01.webp", "images/focus-timer/02.webp", "images/focus-timer/03.webp"], url: "https://focus-timer-fawn-one.vercel.app/" }
+    images: ["images/focus-timer/01.webp", "images/focus-timer/02.webp", "images/focus-timer/03.webp"], url: "https://focus-timer-fawn-one.vercel.app/" },
+  { id: "be-big", category: "app", featured: false, added: "2026.12.25",
+    title: "BE BIG", subtitle: "トレーニング育成アプリ",
+    year: "2026", month: "2026.12", type: "Webアプリ", stack: "TypeScript / Next.js / Firebase / Vercel", platform: "Web", role: "",
+    lead: "人として大きくなるために。",
+    text: "筋トレ、ラン、睡眠、英語を記録すると、キャラクターの体が育っていくアプリ。目標に合わせてその日のメニューを出し、育ったキャラクターは週に一度、相手と戦う。",
+    images: ["images/be-big/01.webp", "images/be-big/02.webp", "images/be-big/03.webp", "images/be-big/04.webp"], url: "https://sodateru-phi.vercel.app/" }
 ];
 // 作品ページに埋め込むページ（埋め込み欄が空の作品だけに使う）
 const DEFAULT_EMBED = {
