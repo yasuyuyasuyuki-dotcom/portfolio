@@ -593,6 +593,8 @@ for (const nw of DEFAULT_NEW_WORKS)
         text: `新しい${nw.category === "project" ? "プロジェクト" : "作品"}「${nw.title}」を追加しました。` });
   }
 for (const w of state.works || []) {
+  // 縦長の作品は、保存済みのデータに設定がなくても作品ページで全体を見せる
+  if (w.id === "reimei" && w.mainFull === undefined) w.mainFull = true;
   const di = DEFAULT_IMAGES[w.id];
   // 保存済みの画像がサイト側の既定の先頭と同じなら、あとから足した画像も続けて出す
   if (di && (!w.images?.length || (w.images.length < di.length && w.images.every((s, n) => s === di[n])))) w.images = [...di];
