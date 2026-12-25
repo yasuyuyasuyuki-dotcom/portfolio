@@ -1070,11 +1070,14 @@ function renderWork(id) {
         ${w.category === "project" ? progressHTML(w, P) : ""}
         ${w.embed && !document.body.classList.contains("editing") ? img.slice(1).map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("") : `
         ${isWhole(img[1]) || isWhole(img[2]) ? img.slice(1).map(s => fig(s, "Image")).join("") : `
-        <div class="d-pair">
-          <div class="d-fig">${media(img[1], "Image 2")}</div>
-          <div class="d-fig">${media(img[2], "Image 3")}</div>
-        </div>
-        ${fig(img[3], "Image 4")}
+        ${(() => {
+          // 画像のない枠（Image 2〜4）は、編集者モードのときだけ出す
+          const ed = document.body.classList.contains("editing");
+          const pair = [1, 2].filter(n => ed || img[n]);
+          return (pair.length === 2 ? `<div class="d-pair">${pair.map(n => `<div class="d-fig">${media(img[n], `Image ${n + 1}`)}</div>`).join("")}</div>`
+            : pair.map(n => fig(img[n], `Image ${n + 1}`)).join(""))
+            + (ed || img[3] ? fig(img[3], "Image 4") : "");
+        })()}
         ${extra.map(s => fig(s, "Image")).join("")}`}`}
         ${essayHTML(w, P)}
         <div class="d-nav">
