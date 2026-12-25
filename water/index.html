@@ -60,8 +60,8 @@ const WORKS = [
   ["x", "x", "X"],
   ["reimei", "reimei", "黎明"],
   ["hondana", "hondana", "hondana"],
-  ["chiritsumo-buta", "chiritsumo-buta", "ちりつもぶた"]
-].map(([id, dir, title], i) => ({ id, title, i, src: `../images/${dir}/01.webp` }));
+  ["be-big", "be-big", "BE BIG", "02"]
+].map(([id, dir, title, img = "01"], i) => ({ id, title, i, src: `../images/${dir}/${img}.webp` }));
 
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d"), tip = document.getElementById("tip");
 const BG = [251, 251, 249];
