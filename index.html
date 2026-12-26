@@ -427,7 +427,7 @@ const CATEGORIES = [
 const FIELDS = {
   architecture: [["year","Year","年"],["type","Type","種別"],["site","Site","敷地"],["program","Program","用途"],["award","Award","受賞など"]],
   product:      [["year","Year","制作年"],["type","Type","種類（照明・家具・雑貨など）"],["material","Material","素材"],["size","Size","寸法"],["award","Award","受賞・展示など"]],
-  photograph:   [["year","Year","撮影年"],["location","Location","撮影地"],["camera","Camera","カメラ"],["lens","Lens","レンズ・フィルム"],["series","Series","シリーズ名"]],
+  photograph:   [["year","Year","撮影年"],["location","Location","撮影地"],["camera","Camera","カメラ"],["lens","Lens","レンズ・フィルム"],["series","Series","シリーズ名"],["award","Award","受賞・展示など"]],
   drawing:      [["year","Year","制作年"],["medium","Medium","画材・技法"],["size","Size","サイズ"],["subject","Subject","題材"],["exhibition","Exhibition","展示など"]],
   project:      [["status","Status","状況（例：進行中・設計中）"],["start","Since","開始時期"],["type","Type","種別"],["site","Site","敷地・場所"],["role","Role","担当・メンバー"]],
   app:          [["year","Year","公開年"],["type","Type","種別（Webアプリなど）"],["stack","Stack","使用技術"],["platform","Platform","対応環境"],["role","Role","担当範囲"]]
@@ -548,6 +548,13 @@ const DEFAULT_IMAGES = {
 };
 // サイト側から足した作品（まだ一度も保存されていない＝newsSeen にないときだけ追加。保存後は編集者モードで自由に変更・削除可）
 const DEFAULT_NEW_WORKS = [
+  { id: "bye-bye-sentimental", category: "photograph", featured: false, mainFull: true, added: "2026.12.26",
+    title: "バイバイsentimental", subtitle: "芦屋サマーフォト2022", year: "2022", month: "2022.07", location: "", camera: "iPhone 8", lens: "", series: "",
+    award: "芦屋サマーフォト2022 佳作（第44回芦屋サマーカーニバル 写真コンテスト）",
+    lead: "「物語性の最も強かったこの作品」\n― 審査員講評より",
+    text: "審査員講評（要約）\n人を写した応募作のなかから、その物語性を理由に佳作へ選出。粗い粒子感はレトロなレコードジャケットにたとえられ、過ぎた青春への郷愁を誘うと評された。\n\n暗く色数を抑えた画面でも伝わるものが多く、寂しさの先に希望を感じさせる題名も含めて、過去の応募に例のない意欲的な一枚と受け止められている。\n\n出典：芦屋サマーフォト2022 結果発表（下のリンクから講評の全文を読めます）",
+    images: ["images/bye-bye-sentimental/01.webp"],
+    url: "https://web.archive.org/web/20230205231544/https://ashiya-hanabi.com/summerphoto2022/" },
   { id: "x", category: "architecture", featured: false, title: "X", subtitle: "", year: "", type: "", site: "", program: "", award: "",
     lead: "", text: "", images: ["images/x/01.webp"], url: "" },
   { id: "yoi-no-to", category: "architecture", featured: false, title: "光かそけき、宵の塔", subtitle: "Faint Light, Tower of Twilight", year: "", type: "", site: "", program: "", award: "",
