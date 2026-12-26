@@ -363,6 +363,10 @@
   .d-body:not(.shots) > .d-pair{width:min(100%,720px);justify-self:center}
   .d-body:not(.shots) .d-pair{align-items:center}
   .d-body:not(.shots) .d-pair .d-fig img{max-height:min(52vh,460px)}
+  /* 埋め込み（関心領域など）は、1画面に収まる高さにして操作しやすく */
+  .d-body > .d-embed{aspect-ratio:auto;width:min(100%,960px);height:min(70vh,600px);justify-self:center}
+  @media (max-width:760px){.d-body > .d-embed{height:68vh}}
+  .d-body > .embed-open{width:min(100%,960px);justify-self:center;text-align:right;margin-top:-32px}
   /* アプリ作品のスクリーンショットも同じ大きさのルールで。枠線はなくし、余白で区切る */
   .d-body.shots .d-fig{box-shadow:none;background:none}
   .d-body.shots .d-fig img{display:block;width:auto;height:auto;max-width:100%;max-height:min(64vh,600px);margin:0 auto;object-fit:contain;transform:none!important}
