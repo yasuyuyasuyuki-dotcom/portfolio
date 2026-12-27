@@ -210,7 +210,7 @@
   .about .portrait{display:block;flex:none;height:auto;max-width:40%;mix-blend-mode:multiply;margin:0 0 0 -6px}
   .about .name{font-family:var(--mincho);font-size:clamp(26px,3vw,36px);letter-spacing:.2em;line-height:1.4}
   .about .name small{display:block;font-family:var(--latin);font-size:15px;letter-spacing:.24em;color:var(--sub);margin-top:6px}
-  .about .name-sign{display:block;width:min(340px,100%);height:auto;aspect-ratio:720/344;mix-blend-mode:multiply;margin:-24px 0 2px -14px;pointer-events:none}
+  .about .name-sign{display:block;width:min(270px,100%);height:auto;aspect-ratio:720/344;mix-blend-mode:multiply;margin:0 0 -12px -12px;pointer-events:none}
   .about .intro{margin-top:28px;line-height:2.2;max-width:30em}
   .cv{display:grid;gap:40px}
   .cv h4{font-family:var(--latin);font-weight:400;font-size:13px;letter-spacing:.3em;color:var(--sub);margin-bottom:12px}
@@ -1398,7 +1398,7 @@ function renderAbout() {
   bindContact(() => { renderAbout(); applyEditable(); });
   // 手書きの名前動画は 80% の速さで再生
   const sign = document.querySelector("#v-about video.name-sign");
-  if (sign) { sign.defaultPlaybackRate = 0.8; sign.playbackRate = 0.8; sign.addEventListener("loadedmetadata", () => { sign.playbackRate = 0.8; }); }
+  if (sign) { const r = 0.96; sign.defaultPlaybackRate = r; sign.playbackRate = r; sign.addEventListener("loadedmetadata", () => { sign.playbackRate = r; }); }   // 書く速さ（元の速さの0.96倍）
   document.querySelectorAll("[data-addrow]").forEach(b => b.onclick = () => { a.cv[+b.dataset.addrow].rows.push({ k: "", v: "" }); markDirty(); renderAbout(); });
   document.querySelectorAll("[data-delrow]").forEach(b => b.onclick = () => { const [s, r] = b.dataset.delrow.split(".").map(Number); a.cv[s].rows.splice(r, 1); markDirty(); renderAbout(); });
   document.querySelectorAll("[data-delsec]").forEach(b => b.onclick = () => { if (confirm("この項目を削除しますか？")) { a.cv.splice(+b.dataset.delsec, 1); markDirty(); renderAbout(); } });
