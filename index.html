@@ -391,6 +391,12 @@
   .d-body.shots > .d-fig:not(:first-child),.d-body.shots > .d-pair{width:min(100%,720px);justify-self:center}
   .d-body.shots .d-pair{align-items:center}
   .d-body.shots .d-pair .d-fig img{max-height:min(52vh,460px)}
+  /* 写真集（青など）：余白を広くとり、同じ段の写真は高さをそろえる */
+  .ph-rows{display:grid;gap:clamp(36px,6.5vw,104px);width:min(100%,960px);justify-self:center}
+  .ph-row{display:flex;gap:clamp(12px,2.4vw,32px);align-items:flex-start}
+  .ph-row figure{--r:1.5;flex:var(--r) 1 0;min-width:0}
+  .ph-row.one figure{flex:0 1 min(100%,calc(min(76vh,680px) * var(--r)));margin:0 auto}
+  .ph-row img{width:100%;height:auto;aspect-ratio:var(--r);object-fit:contain}
   @media (max-width:760px){
     .d-body .d-fig img,.d-body > .d-fig:first-child img{max-height:78vh}
     .d-body:not(.shots) > .d-pair,
@@ -590,6 +596,11 @@ const DEFAULT_IMAGES = {
 };
 // サイト側から足した作品（まだ一度も保存されていない＝newsSeen にないときだけ追加。保存後は編集者モードで自由に変更・削除可）
 const DEFAULT_NEW_WORKS = [
+  // 青：明るい青から夜の青へ、濃くなっていく順に並べている
+  { id: "ao", category: "photograph", featured: false, added: "2026.12.27",
+    title: "青", subtitle: "", year: "2023–2026", month: "2026.12", location: "", camera: "SONY α6300 / α6400, FUJIFILM FinePix J15fd", lens: "", series: "", award: "",
+    lead: "", text: "", rows: "1,2,1,2,2,1,2,1,2,1,2",
+    images: Array.from({ length: 17 }, (_, n) => `images/ao/${String(n + 1).padStart(2, "0")}.webp`), url: "" },
   { id: "bye-bye-sentimental", category: "photograph", featured: false, mainFull: true, added: "2026.12.26",
     title: "バイバイsentimental", subtitle: "芦屋サマーフォト2022", year: "2022", month: "2022.07", location: "", camera: "iPhone 8", lens: "", series: "",
     award: "芦屋サマーフォト2022 佳作（第44回芦屋サマーカーニバル 写真コンテスト）",
@@ -954,6 +965,28 @@ function progressHTML(w, P) {
   </div>`;
 }
 
+/* 写真集の並び：w.rows = "1,2,1"（1段に置く枚数）。同じ段の写真は切り抜かずに高さをそろえる。
+   rows より写真が多いときは、残りを1枚ずつ続ける。 */
+const parseRows = s => String(s || "").split(/[^0-9]+/).map(Number).filter(n => n > 0);
+function photoRowsHTML(w) {
+  const img = w.images || [], rows = parseRows(w.rows);
+  let out = "", k = 0;
+  for (let r = 0; k < img.length; r++) {
+    const set = img.slice(k, k + (rows[r] || 1));
+    out += `<div class="ph-row${set.length === 1 ? " one" : ""}">${set.map((src, n) =>
+      `<figure><img src="${esc(src)}" alt="${esc(w.title)} ${k + n + 1}" ${k + n > 2 ? `loading="lazy"` : ""}></figure>`).join("")}</div>`;
+    k += set.length;
+  }
+  return `<div class="ph-rows">${out}</div>`;
+}
+// 写真の縦横比に合わせて幅を配分する（段の高さがそろう）
+function fitPhotoRows() {
+  document.querySelectorAll(".ph-rows img").forEach(im => {
+    const set = () => im.naturalWidth && im.parentElement.style.setProperty("--r", (im.naturalWidth / im.naturalHeight).toFixed(4));
+    im.complete ? set() : im.addEventListener("load", set, { once: true });
+  });
+}
+
 /* 年表：横軸＝時間（月）、縦軸＝カテゴリ。作品の month（"2026.11"）で位置を決める。
    month が空なら year の6月に仮置き（薄く表示）。どちらも無い作品は載せない。 */
 function workMonth(w) {
@@ -1062,6 +1095,7 @@ function renderWork(id) {
   const row = (label, key, ph) => (w[key] || document.body.classList.contains("editing"))
     ? `<dt>${label}</dt><dd>${E("span", `${P}.${key}`, w[key], ph)}</dd>` : "";
   const extra = img.slice(4);
+  const gallery = parseRows(w.rows).length > 0;
 
   $("#v-work").innerHTML = `
     <div class="page">
@@ -1092,6 +1126,9 @@ function renderWork(id) {
         <label>画像（1行に1つ。images/フォルダのパス、または画像URL）
           <textarea id="edImgs" placeholder="images/the-view-from-the-water/01.jpg">${esc(img.join("\n"))}</textarea>
         </label>
+        <label>写真集の並び（1段に置く枚数をカンマ区切りで。例：1,2,1。空欄なら通常の作品ページ）
+          <input id="edRows" value="${esc(w.rows || "")}" placeholder="1,2,1,2">
+        </label>
         <span style="color:var(--sub)">1枚目：メイン（一覧・スライド）／2・3枚目：横並び／4枚目：横長／5枚目以降：下に続けて表示</span>
         ${img.length ? `<h5 style="margin-top:6px">画角の調整</h5>
         <span class="ed-hint">プレビューをドラッグするか、スライダーで見せる位置と拡大率を決めます。一覧・トップのスライド・作品ページのすべてに反映されます。</span>
@@ -1120,18 +1157,18 @@ function renderWork(id) {
         </dl>
       </div>
       <div class="d-body${w.category === "app" ? " shots" : ""}">
-        ${w.embed ? embedHTML(w.embed, w.title) : w.mainFull && img[0]
+        ${gallery ? "" : w.embed ? embedHTML(w.embed, w.title) : w.mainFull && img[0]
           ? `<div class="d-fig full"><img src="${esc(img[0])}" alt="${esc(w.title)}"></div>`
           : `<div class="d-fig">${media(img[0], "Main Image")}</div>`}
-        <div class="d-text">
+        ${gallery && !w.lead && !w.text && !w.url && !editingNow() ? "" : `<div class="d-text">
           ${E("h3", `${P}.lead`, w.lead, "リード文", "pre")}
           <div>
             ${E("p", `${P}.text`, w.text, "本文", "pre")}
             ${w.url ? `<a class="visit" href="${esc(w.url)}" target="_blank" rel="noopener">Visit →</a>` : ""}
           </div>
-        </div>
+        </div>`}
         ${w.category === "project" ? progressHTML(w, P) : ""}
-        ${w.embed && !document.body.classList.contains("editing") ? img.slice(1).map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("") : `
+        ${gallery ? photoRowsHTML(w) : w.embed && !document.body.classList.contains("editing") ? img.slice(1).map(s => `<div class="d-fig">${media(s, "Image")}</div>`).join("") : `
         ${isWhole(img[1]) || isWhole(img[2]) ? img.slice(1).map(s => fig(s, "Image")).join("") : `
         ${(() => {
           // 画像のない枠（Image 2〜4）は、編集者モードのときだけ出す
@@ -1150,6 +1187,7 @@ function renderWork(id) {
       </div>
     </div>`;
 
+  if (gallery) fitPhotoRows();
   const rerender = () => { markDirty(); renderWork(w.id); };
   // 画角の調整
   const applyFocus = src => document.querySelectorAll("img").forEach(im => { if (im.getAttribute("src") === src) im.style.cssText = focusCSS(src); });
@@ -1188,6 +1226,7 @@ function renderWork(id) {
   document.querySelectorAll("[data-delprog]").forEach(b => b.onclick = () => { w.progress.splice(+b.dataset.delprog, 1); rerender(); applyEditable(); });
   $("#edUrl").onchange = e => { w.url = e.target.value.trim(); rerender(); };
   $("#edMonth").onchange = e => { w.month = e.target.value ? e.target.value.replace("-", ".") : ""; markDirty(); };
+  $("#edRows").onchange = e => { w.rows = e.target.value.trim(); rerender(); };
   $("#edImgs").onchange = e => { w.images = e.target.value.split("\n").map(s => s.trim()).filter(Boolean); rerender(); };
   $("#edId").onchange = e => {
     const v = e.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
