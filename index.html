@@ -212,6 +212,20 @@
   .about .name small{display:block;font-family:var(--latin);font-size:15px;letter-spacing:.24em;color:var(--sub);margin-top:6px}
   .about .name-sign{display:block;width:min(270px,100%);height:auto;aspect-ratio:720/344;mix-blend-mode:multiply;margin:0 0 -12px -12px;pointer-events:none}
   .about .intro{margin-top:28px;line-height:2.2;max-width:30em}
+  .about .reading{margin-top:56px;max-width:30em}
+  .about .reading h4{font-family:var(--latin);font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line,#e4e4e0);display:flex;justify-content:space-between}
+  .about .reading ul{list-style:none;margin:0;padding:0}
+  .about .reading li{display:grid;grid-template-columns:30px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,#e4e4e0)}
+  .about .reading .rd-cover{width:30px;height:42px;background:#efefeb;overflow:hidden}
+  .about .reading .rd-cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .about .reading .rd-text{min-width:0;display:flex;flex-direction:column;gap:3px}
+  .about .reading .rd-title{font-size:13px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .about .reading .rd-author{font-size:11px;color:var(--sub)}
+  .about .reading .rd-bar{display:block;height:1px;background:var(--line,#e4e4e0);margin-top:4px}
+  .about .reading .rd-bar i{display:block;height:1px;background:var(--ink,#1c1c1a)}
+  .about .reading .rd-pct{font-family:var(--latin);font-size:11px;color:var(--sub);min-width:3.2em;text-align:right}
+  .about .reading .rd-more{font-size:11px;color:var(--sub);margin:10px 0 0}
+  .about .reading .rd-link{display:inline-block;margin-top:12px;font-family:var(--latin);font-size:11px;letter-spacing:.06em;color:var(--sub)}
   .cv{display:grid;gap:40px}
   .cv h4{font-family:var(--latin);font-weight:400;font-size:13px;letter-spacing:.3em;color:var(--sub);margin-bottom:12px}
   .cv dl{display:grid;grid-template-columns:7em 1fr;border-top:1px solid var(--line)}
@@ -1395,6 +1409,65 @@ function renderPost(id) {
 
 
 const PORTRAIT_W = 150;   // Aboutの似顔絵の幅(px)
+// About の「いま読んでいる本」：hondana の共有データ（portfolios/live-…）から読む
+const HONDANA_DOC = "https://firestore.googleapis.com/v1/projects/hondana-aa5c1/databases/(default)/documents/portfolios/live-o2iyIK2CHyQDn769OO768oJrhIp2";
+let readingCache = null;
+function fsPlain(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsPlain);
+  if ("mapValue" in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fsPlain(x); return o; }
+  return null;
+}
+async function loadReading() {
+  if (readingCache) return readingCache;
+  const get = async (field) => {
+    const r = await fetch(`${HONDANA_DOC}?mask.fieldPaths=${field}`);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    return fsPlain((d.fields || {})[field]);
+  };
+  let list = await get("nowReading");
+  if (!Array.isArray(list)) {   // hondana が新しい形で保存するまでは、本の一覧から作る
+    const books = (await get("books")) || [];
+    list = books.filter(b => b.status === "reading")
+      .sort((x, y) => String(y.startDate || "").localeCompare(String(x.startDate || "")))
+      .map(b => ({ title: b.title, author: b.author, startDate: b.startDate,
+        pct: b.pages ? Math.max(0, Math.min(100, Math.round((b.currentPage || 0) / b.pages * 100))) : 0,
+        cover: b.coverUrl && b.coverUrl.length < 60000 ? b.coverUrl : "" }));
+  }
+  readingCache = list;
+  return list;
+}
+async function showReading() {
+  const box = document.getElementById("nowReading");
+  if (!box) return;
+  try {
+    const list = (await loadReading()).filter(b => b && b.title);
+    if (!list.length || !document.body.contains(box)) return;
+    const shown = list.slice(0, 4);
+    box.innerHTML = `
+      <h4>Now Reading <span>${String(list.length).padStart(2, "0")}</span></h4>
+      <ul>${shown.map(b => `
+        <li>
+          <span class="rd-cover">${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>
+          <span class="rd-text">
+            <span class="rd-title">${esc(b.title)}</span>
+            <span class="rd-author">${esc(b.author || "")}</span>
+            <span class="rd-bar"><i style="width:${b.pct || 0}%"></i></span>
+          </span>
+          <span class="rd-pct">${b.pct || 0}%</span>
+        </li>`).join("")}</ul>
+      ${list.length > shown.length ? `<p class="rd-more">ほか ${list.length - shown.length} 冊</p>` : ""}
+      <a class="rd-link" href="https://hondana3.vercel.app/?portfolio=live-o2iyIK2CHyQDn769OO768oJrhIp2" target="_blank" rel="noopener">hondana で本棚を見る →</a>`;
+    box.hidden = false;
+  } catch (e) { /* 読めなければ何も出さない */ }
+}
+
 function renderAbout() {
   const a = state.about;
   $("#v-about").innerHTML = `
@@ -1413,6 +1486,7 @@ function renderAbout() {
           </div>
           </div>
           ${E("p", "about.intro", a.intro, "自己紹介", "intro pre")}
+          <div class="reading" id="nowReading" hidden></div>
         </div>
         <div class="cv">
           ${a.cv.map((s, si) => (!editingNow() && !s.rows.some(r => (r.k || "").trim() || (r.v || "").trim())) ? "" : `
@@ -1435,6 +1509,7 @@ function renderAbout() {
       ${contactHTML()}
     </div>`;
   bindContact(() => { renderAbout(); applyEditable(); });
+  showReading();
   // 手書きの名前動画は 80% の速さで再生
   const sign = document.querySelector("#v-about video.name-sign");
   if (sign) { const r = 0.96; sign.defaultPlaybackRate = r; sign.playbackRate = r; sign.addEventListener("loadedmetadata", () => { sign.playbackRate = r; }); }   // 書く速さ（元の速さの0.96倍）
