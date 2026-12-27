@@ -205,7 +205,9 @@
 
   /* about */
   .about{display:grid;grid-template-columns:5fr 7fr;gap:64px}
-  .about .portrait{display:block;height:auto;max-width:100%;mix-blend-mode:multiply;margin:22px 0 28px -6px}
+  .about .name-row{display:flex;align-items:flex-end;gap:clamp(14px,2vw,28px)}
+  .about .name-row .name{min-width:0;flex:1}
+  .about .portrait{display:block;flex:none;height:auto;max-width:40%;mix-blend-mode:multiply;margin:0 0 0 -6px}
   .about .name{font-family:var(--mincho);font-size:clamp(26px,3vw,36px);letter-spacing:.2em;line-height:1.4}
   .about .name small{display:block;font-family:var(--latin);font-size:15px;letter-spacing:.24em;color:var(--sub);margin-top:6px}
   .about .name-sign{display:block;width:min(340px,100%);height:auto;aspect-ratio:720/344;mix-blend-mode:multiply;margin:-24px 0 2px -14px;pointer-events:none}
@@ -1361,6 +1363,8 @@ function renderAbout() {
       <div class="sec-head"><h2>ABOUT</h2><span>プロフィール</span></div>
       <div class="about">
         <div>
+          <div class="name-row">
+          <img class="portrait" src="hand/portrait.png" alt="似顔絵" style="width:${PORTRAIT_W}px">
           <div class="name">
             <span class="hw-wrap">
               <video class="name-sign hw" src="hand/name-sign.mp4" muted playsinline autoplay preload="auto" aria-hidden="true"></video>
@@ -1368,7 +1372,7 @@ function renderAbout() {
             </span>
             <small>${E("span", "about.nameEn", a.nameEn, "Name")}</small>
           </div>
-          <img class="portrait" src="hand/portrait.png" alt="似顔絵" style="width:${PORTRAIT_W}px">
+          </div>
           ${E("p", "about.intro", a.intro, "自己紹介", "intro pre")}
         </div>
         <div class="cv">
