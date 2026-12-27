@@ -22,13 +22,15 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Zen+Old+Mincho:wght@400;600&family=Noto+Sans+JP:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;1,400&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#fbfbf9; --ink:#1c1c1a; --sub:#77756f; --line:#e3e1db; --ph:#ecebe6; --accent:#2f5d8a;
-    --latin:"EB Garamond","Zen Old Mincho",serif;
-    --mincho:"Zen Old Mincho","EB Garamond",serif;
-    --sans:"Noto Sans JP",system-ui,sans-serif;
+    /* 書体：欄外の注記や数字は等幅の DM Mono、日本語と作品名は Zen Kaku Gothic New（図面の文字のような組み合わせ） */
+    --latin:"DM Mono","Zen Kaku Gothic New",monospace;
+    --mincho:"Zen Kaku Gothic New",system-ui,sans-serif;
+    --sans:"Zen Kaku Gothic New",system-ui,sans-serif;
+    --title:"Zen Kaku Gothic New",system-ui,sans-serif;
     --pad:clamp(20px,5vw,72px);
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -83,7 +85,7 @@
   .slide .media{transition:transform 7s linear}
   .slide.on .media{transform:scale(1.04)}
   .slide-cap{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-top:22px;flex-wrap:wrap}
-  .slide-cap h1{font-family:var(--latin);font-weight:400;font-size:clamp(24px,3.4vw,44px);line-height:1.2}
+  .slide-cap h1{font-family:var(--title);font-weight:400;font-size:clamp(24px,3.4vw,44px);line-height:1.2}
   .slide-cap h1 span{display:block;font-family:var(--mincho);font-size:13px;letter-spacing:.22em;color:var(--sub);margin-top:10px}
   .dots{display:flex;gap:10px;align-items:center}
   .dots button{width:28px;height:1px;background:var(--line);transition:background .4s}
@@ -114,7 +116,7 @@
   .card .thumb.fit img{object-fit:contain}
   .card:hover .thumb .media{transform:scale(1.04)}
   .card .meta{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin-top:14px}
-  .card h3{font-family:var(--latin);font-weight:400;font-size:18px;line-height:1.35}
+  .card h3{font-family:var(--title);font-weight:400;font-size:18px;line-height:1.35}
   .card h3 small{display:block;font-family:var(--mincho);font-size:12px;color:var(--sub);letter-spacing:.1em;margin-top:5px}
   .card .cat{font-family:var(--latin);font-size:12px;color:var(--sub);letter-spacing:.14em;text-transform:uppercase;text-align:right}
   .empty{color:var(--sub);font-family:var(--mincho);letter-spacing:.2em;padding:60px 0}
@@ -124,7 +126,7 @@
   .back:hover{color:var(--ink)}
   .d-head{display:grid;grid-template-columns:7fr 5fr;gap:56px;align-items:end;margin-bottom:48px}
   .d-head .no{font-family:var(--latin);color:var(--sub);font-size:13px;letter-spacing:.2em;text-transform:uppercase}
-  .d-head h2{font-family:var(--latin);font-weight:400;font-size:clamp(30px,4.4vw,58px);line-height:1.12;margin-top:10px}
+  .d-head h2{font-family:var(--title);font-weight:400;font-size:clamp(30px,4.4vw,58px);line-height:1.12;margin-top:10px}
   .d-head h2 small{display:block;font-family:var(--mincho);font-size:clamp(13px,1.2vw,16px);letter-spacing:.18em;color:var(--sub);margin-top:16px;line-height:1.7}
   .d-data{display:grid;grid-template-columns:6em 1fr;border-top:1px solid var(--ink)}
   .d-data dt,.d-data dd{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
