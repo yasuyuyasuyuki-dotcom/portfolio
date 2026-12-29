@@ -136,8 +136,8 @@ function compose(t) {
       const e = ease(Math.min(1, Math.max(0, (t - .15) / .85)));
       x = w.gx + (w.rx - w.gx) * e; y = w.gy + (w.ry - w.gy) * e; sc = 1; a = OPACITY;
     } else {
-      const e = ease(Math.min(1, t / .8));
-      sc = 1 - .28 * e; a = OPACITY * (1 - e);           // 奥へ沈むように、小さく、薄くなる
+      const e = ease(w.sinkE || 0);
+      sc = 1 - .22 * e; a = OPACITY * (1 - e);           // 奥へ沈むように、小さく、薄くなる
       x = w.gx + cw * (1 - sc) / 2; y = w.gy + ch * (1 - sc) / 2 + ch * .12 * e;
     }
     const dw = cw * sc, dh = ch * sc;
@@ -147,7 +147,7 @@ function compose(t) {
     let sw = iw, sh = ih, sx = 0, sy = 0;
     if (iw / ih > r) { sw = ih * r; sx = (iw - sw) / 2; } else { sh = iw / r; sy = (ih - sh) / 2; }
     lc.globalAlpha = a;
-    if (!w.keep && t > 0) lc.filter = `blur(${(t * 3).toFixed(1)}px)`;
+    if (!w.keep && w.sinkE > 0) lc.filter = `blur(${(ease(w.sinkE) * 3).toFixed(1)}px)`;
     if (iw) lc.drawImage(w.img, sx, sy, sw, sh, x, y, dw, dh);
     lc.filter = "none";
     if (a > OPACITY * .35) {
@@ -166,18 +166,26 @@ function compose(t) {
   for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
   idx.slice(0, 5).forEach(i => WORKS[i].keep = true);
 })();
-const SINK_WAIT = 900, SINK_DUR = 1900;
-let sinkStart = 0, sunkRippled = false;
+const SINK_WAIT = 1100, SINK_EACH = 3000, SINK_SPREAD = 1400;   // 沈む作品は少しずつずれて、ゆっくり沈む
+WORKS.forEach(w => { if (!w.keep) w.delay = Math.random() * SINK_SPREAD; });
+const SINK_TOTAL = SINK_SPREAD + SINK_EACH;
+let sinkStart = 0;
 function updateSink(now) {
   if (sinkT >= 1) return;
   if (!sinkStart) sinkStart = now;
   const el = now - sinkStart - SINK_WAIT;
   if (el < 0) return;
-  if (!sunkRippled) {   // 沈み始めに、沈む作品それぞれから波紋
-    WORKS.forEach(w => { if (!w.keep) drop(w.cx, w.cy, Math.round(14 / STEP), 5); });
-    sunkRippled = true;
-  }
-  sinkT = Math.min(1, el / SINK_DUR);
+  WORKS.forEach(w => {
+    if (w.keep) return;
+    w.sinkE = Math.min(1, Math.max(0, (el - w.delay) / SINK_EACH));
+    // 水に入るあたりで、やわらかい波を少しずつ立てる（一度に強い輪を作らない）
+    if (w.sinkE > .05 && w.sinkE < .55 && Math.random() < .22) {
+      const rx = w.x0 + Math.random() * (w.x1 - w.x0), ry = w.y0 + Math.random() * (w.y1 - w.y0);
+      drop(rx, ry, Math.round(9 / STEP), .9);
+    }
+    if (!w.rippled && w.sinkE > .3) { w.rippled = true; drop(w.cx, w.cy, Math.round(26 / STEP), -1.6); }
+  });
+  sinkT = Math.min(1, el / SINK_TOTAL);
   compose(sinkT);
 }
 
