@@ -141,7 +141,9 @@ function compose(t) {
   for (const w of order) {
     let x, y, sc, a;
     if (w.keep) {
-      x = w.gx; y = w.gy; sc = 1; a = OPACITY;   // 残る作品は、その場所のまま
+      // 残る作品は、その場所で水面へ浮かんでくるように、少しずつはっきりと
+      const e = ease(Math.min(1, Math.max(0, (t - .2) / .8)));
+      x = w.gx; y = w.gy - lay.ch * .025 * e; sc = 1; a = OPACITY + (.62 - OPACITY) * e;
     } else {
       const e = Math.pow(w.sinkE || 0, 1.6);              // 水に入るほど速く沈む
       sc = 1 - .16 * e; a = OPACITY * (1 - e);           // 奥へ沈むように、小さく、薄くなる
@@ -190,7 +192,7 @@ addEventListener("resize", placeCaps);
   for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
   idx.slice(0, 5).forEach(i => WORKS[i].keep = true);
 })();
-const SINK_WAIT = 1100, SINK_EACH = 3000, SINK_SPREAD = 1400;   // 沈む作品は少しずつずれて、ゆっくり沈む
+const SINK_WAIT = 1000, SINK_EACH = 2300, SINK_SPREAD = 1100;   // 沈む作品は少しずつずれて、ゆっくり沈む
 WORKS.forEach(w => { if (!w.keep) w.delay = Math.random() * SINK_SPREAD; });
 const SINK_TOTAL = SINK_SPREAD + SINK_EACH;
 let sinkStart = 0;
