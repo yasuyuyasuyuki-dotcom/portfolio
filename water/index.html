@@ -95,36 +95,90 @@ function layout() {
   img = ctx.createImageData(GW, GH);
   h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH);
 
-  // 作品は、余白を大きくとった格子に整然と並べ、30% の濃さで水面に映す
+  // 開いた瞬間は15枚を3段の格子で見せ、10枚が水の奥へ沈み、残る5枚が1列に並ぶ（残る5枚は毎回ランダム）
   const n = WORKS.length, mobile = W < 700, cols = mobile ? 3 : 5, rows = Math.ceil(n / cols);
-  const AR = .75, OPACITY = .3;
+  const AR = .75;
   const gapR = mobile ? .07 : .045;                       // マスの間（画面幅に対して）
   let cw = (GW * (mobile ? .84 : .62) - GW * gapR * (cols - 1)) / cols, ch = cw * AR;
   const maxH = (GH * (mobile ? .62 : .56) - GW * gapR * (rows - 1)) / rows;
   if (ch > maxH) { ch = maxH; cw = ch / AR; }
   const gap = GW * gapR, totalW = cw * cols + gap * (cols - 1), totalH = ch * rows + gap * (rows - 1);
   const x0 = (GW - totalW) / 2, y0 = (GH - totalH) / 2;
-  const layer = document.createElement("canvas"); layer.width = GW; layer.height = GH;
-  const lc = layer.getContext("2d", { willReadFrequently: true });
-  lc.fillStyle = `rgb(${BG})`; lc.fillRect(0, 0, GW, GH);
-  lc.globalAlpha = OPACITY;
+  // 残る5枚の並び：PCは横1列、スマホは縦1列（大きさは格子と同じ）
+  const keep = WORKS.filter(w => w.keep).sort((a, b) => a.i - b.i);
+  const kGap = mobile ? gap * .9 : gap * 1.6;
+  const rowW = mobile ? cw : cw * keep.length + kGap * (keep.length - 1);
+  const rowH = mobile ? ch * keep.length + kGap * (keep.length - 1) : ch;
+  const rx0 = (GW - rowW) / 2, ry0 = (GH - rowH) / 2;
   WORKS.forEach((w, i) => {
-    const x = x0 + (i % cols) * (cw + gap), y = y0 + Math.floor(i / cols) * (ch + gap);
-    w.x0 = x; w.y0 = y; w.x1 = x + cw; w.y1 = y + ch; w.cx = x + cw / 2; w.cy = y + ch / 2;
-    const iw = w.img.naturalWidth, ih = w.img.naturalHeight, r = cw / ch;
+    w.gx = x0 + (i % cols) * (cw + gap); w.gy = y0 + Math.floor(i / cols) * (ch + gap);
+  });
+  keep.forEach((w, j) => { w.rx = mobile ? rx0 : rx0 + j * (cw + kGap); w.ry = mobile ? ry0 + j * (ch + kGap) : ry0; });
+  lay = { cw, ch };
+  layerC = document.createElement("canvas"); layerC.width = GW; layerC.height = GH;
+  layerX = layerC.getContext("2d", { willReadFrequently: true });
+  col = new Uint8ClampedArray(GW * GH * 3); base = new Float32Array(GW * GH); edgeF = new Float32Array(GW * GH).fill(1); owner = new Int8Array(GW * GH);
+  compose(sinkT);
+}
+
+// 沈む演出の進み具合 t（0＝15枚、1＝5枚）で水面の像を作り直す
+const OPACITY = .3;
+let lay, layerC, layerX, sinkT = 0;
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function compose(t) {
+  const lc = layerX, { cw, ch } = lay;
+  lc.fillStyle = `rgb(${BG})`; lc.fillRect(0, 0, GW, GH);
+  const order = WORKS.slice().sort((a, b) => (a.keep ? 1 : 0) - (b.keep ? 1 : 0));   // 沈む作品を先に（下に）描く
+  owner.fill(-1); base.fill(0);
+  for (const w of order) {
+    let x, y, sc, a;
+    if (w.keep) {
+      const e = ease(Math.min(1, Math.max(0, (t - .15) / .85)));
+      x = w.gx + (w.rx - w.gx) * e; y = w.gy + (w.ry - w.gy) * e; sc = 1; a = OPACITY;
+    } else {
+      const e = ease(Math.min(1, t / .8));
+      sc = 1 - .28 * e; a = OPACITY * (1 - e);           // 奥へ沈むように、小さく、薄くなる
+      x = w.gx + cw * (1 - sc) / 2; y = w.gy + ch * (1 - sc) / 2 + ch * .12 * e;
+    }
+    const dw = cw * sc, dh = ch * sc;
+    w.x0 = x; w.y0 = y; w.x1 = x + dw; w.y1 = y + dh; w.cx = x + dw / 2; w.cy = y + dh / 2;
+    if (a < .004) continue;
+    const iw = w.img.naturalWidth, ih = w.img.naturalHeight, r = dw / dh;
     let sw = iw, sh = ih, sx = 0, sy = 0;
     if (iw / ih > r) { sw = ih * r; sx = (iw - sw) / 2; } else { sh = iw / r; sy = (ih - sh) / 2; }
-    lc.drawImage(w.img, sx, sy, sw, sh, x, y, cw, ch);
-  });
+    lc.globalAlpha = a;
+    if (!w.keep && t > 0) lc.filter = `blur(${(t * 3).toFixed(1)}px)`;
+    if (iw) lc.drawImage(w.img, sx, sy, sw, sh, x, y, dw, dh);
+    lc.filter = "none";
+    if (a > OPACITY * .35) {
+      for (let yy = Math.max(0, Math.floor(y)); yy < Math.min(GH, Math.ceil(y + dh)); yy++)
+        for (let xx = Math.max(0, Math.floor(x)); xx < Math.min(GW, Math.ceil(x + dw)); xx++) { const k = yy * GW + xx; owner[k] = w.i; base[k] = 1; }
+    }
+  }
   lc.globalAlpha = 1;
   const d = lc.getImageData(0, 0, GW, GH).data;
-  col = new Uint8ClampedArray(GW * GH * 3); base = new Float32Array(GW * GH); edgeF = new Float32Array(GW * GH).fill(1); owner = new Int8Array(GW * GH).fill(-1);
-  for (let k = 0; k < GW * GH; k++) for (let c = 0; c < 3; c++) col[k * 3 + c] = d[k * 4 + c];
-  WORKS.forEach((w, i) => {
-    for (let y = Math.floor(w.y0); y < Math.ceil(w.y1); y++) for (let x = Math.floor(w.x0); x < Math.ceil(w.x1); x++) {
-      const k = y * GW + x; owner[k] = i; base[k] = 1;
-    }
-  });
+  for (let k = 0; k < GW * GH; k++) { col[k * 3] = d[k * 4]; col[k * 3 + 1] = d[k * 4 + 1]; col[k * 3 + 2] = d[k * 4 + 2]; }
+}
+
+// 残る5枚をランダムに選ぶ
+(() => {
+  const idx = WORKS.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  idx.slice(0, 5).forEach(i => WORKS[i].keep = true);
+})();
+const SINK_WAIT = 900, SINK_DUR = 1900;
+let sinkStart = 0, sunkRippled = false;
+function updateSink(now) {
+  if (sinkT >= 1) return;
+  if (!sinkStart) sinkStart = now;
+  const el = now - sinkStart - SINK_WAIT;
+  if (el < 0) return;
+  if (!sunkRippled) {   // 沈み始めに、沈む作品それぞれから波紋
+    WORKS.forEach(w => { if (!w.keep) drop(w.cx, w.cy, Math.round(14 / STEP), 5); });
+    sunkRippled = true;
+  }
+  sinkT = Math.min(1, el / SINK_DUR);
+  compose(sinkT);
 }
 
 function drop(x, y, r, amp) {
@@ -202,6 +256,7 @@ function frame(now) {
       drop((boat.x - hx * len * .1 - hy * side * len * .32) / STEP, (boat.y - hy * len * .1 + hx * side * len * .32) / STEP, Math.round(8 / STEP), Math.min(2.5, sp * .35));
     }
   }
+  updateSink(now);
   step(); render();
 
   // 舟の下にある作品
