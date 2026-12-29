@@ -29,6 +29,13 @@
   .hero canvas{cursor:none}
   .boat{position:absolute;left:0;top:0;width:clamp(130px,12vw,200px);height:auto;z-index:3;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 6px rgba(0,0,0,.08))}
   .logo{position:absolute;left:var(--pad);top:var(--pad);z-index:5}
+  /* 残った作品の注記：図面の小さな文字のように */
+  .cap{position:absolute;z-index:2;pointer-events:none;font-family:var(--latin);font-size:10px;line-height:1.5;letter-spacing:.06em;color:var(--sub);white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity 1.4s ease,transform 1.4s ease}
+  .cap.on{opacity:.85;transform:none}
+  .cap b{font-weight:400;color:var(--ink);margin-left:.9em;font-family:var(--mincho);letter-spacing:.04em}
+  .count{position:absolute;right:var(--pad);top:calc(var(--pad) + 46px);z-index:5;font-family:var(--latin);font-size:10px;letter-spacing:.14em;color:var(--sub);opacity:0;transition:opacity 1.4s ease}
+  .count.on{opacity:.8}
+  @media (max-width:640px){.cap b{display:none}}
   .logo img{height:22px;display:block;opacity:.85}
   /* ナビは本体のサイトと同じ手書きの文字で、右上に */
   nav{position:absolute;right:var(--pad);top:var(--pad);z-index:5;display:flex;align-items:center;gap:28px}
@@ -51,6 +58,7 @@
 <section class="hero">
   <canvas id="cv"></canvas>
   <img class="boat" id="boat" src="boat.webp" alt="">
+  <p class="count" id="count"></p>
   <a class="logo" href="./" aria-label="Yasuyuki Miyamoto"><img src="../hand/logo-en.png" alt="YASUYUKI MIYAMOTO"></a>
   <p class="weather" id="weather"></p>
   <p class="motto">Beyond,<br><i>by Redrawing</i></p>
@@ -135,9 +143,9 @@ function compose(t) {
     if (w.keep) {
       x = w.gx; y = w.gy; sc = 1; a = OPACITY;   // 残る作品は、その場所のまま
     } else {
-      const e = ease(w.sinkE || 0);
-      sc = 1 - .22 * e; a = OPACITY * (1 - e);           // 奥へ沈むように、小さく、薄くなる
-      x = w.gx + cw * (1 - sc) / 2; y = w.gy + ch * (1 - sc) / 2 + ch * .12 * e;
+      const e = Math.pow(w.sinkE || 0, 1.6);              // 水に入るほど速く沈む
+      sc = 1 - .16 * e; a = OPACITY * (1 - e);           // 奥へ沈むように、小さく、薄くなる
+      x = w.gx + cw * (1 - sc) / 2; y = w.gy + ch * (1 - sc) / 2 + ch * .05 * e;
     }
     const dw = cw * sc, dh = ch * sc;
     w.x0 = x; w.y0 = y; w.x1 = x + dw; w.y1 = y + dh; w.cx = x + dw / 2; w.cy = y + dh / 2;
@@ -146,7 +154,7 @@ function compose(t) {
     let sw = iw, sh = ih, sx = 0, sy = 0;
     if (iw / ih > r) { sw = ih * r; sx = (iw - sw) / 2; } else { sh = iw / r; sy = (ih - sh) / 2; }
     lc.globalAlpha = a;
-    if (!w.keep && w.sinkE > 0) lc.filter = `blur(${(ease(w.sinkE) * 3).toFixed(1)}px)`;
+    if (!w.keep && w.sinkE > 0) { const e = Math.pow(w.sinkE, 1.6); lc.filter = `grayscale(${e.toFixed(2)}) blur(${(e * 2.4).toFixed(1)}px)`; }
     if (iw) lc.drawImage(w.img, sx, sy, sw, sh, x, y, dw, dh);
     lc.filter = "none";
     if (a > OPACITY * .35) {
@@ -158,6 +166,23 @@ function compose(t) {
   const d = lc.getImageData(0, 0, GW, GH).data;
   for (let k = 0; k < GW * GH; k++) { col[k * 3] = d[k * 4]; col[k * 3 + 1] = d[k * 4 + 1]; col[k * 3 + 2] = d[k * 4 + 2]; }
 }
+
+// 残った5枚に、番号と作品名を小さく添える
+let capsOn = false;
+const caps = [];
+function placeCaps() {
+  if (!lay) return;
+  WORKS.filter(w => w.keep).forEach(w => {
+    if (!w.cap) { w.cap = document.createElement("p"); w.cap.className = "cap"; w.cap.innerHTML = `${String(w.i + 1).padStart(2, "0")}<b>${w.title}</b>`; cv.parentNode.appendChild(w.cap); caps.push(w.cap); }
+    w.cap.style.left = (w.gx * STEP) + "px"; w.cap.style.top = ((w.gy + lay.ch) * STEP + 10) + "px";
+  });
+}
+function showCaps() {
+  if (capsOn) return; capsOn = true;
+  placeCaps(); requestAnimationFrame(() => caps.forEach(c => c.classList.add("on")));
+  const c = document.getElementById("count"); c.textContent = `05 / ${String(WORKS.length).padStart(2, "0")}`; c.classList.add("on");
+}
+addEventListener("resize", placeCaps);
 
 // 残る5枚をランダムに選ぶ
 (() => {
@@ -177,15 +202,12 @@ function updateSink(now) {
   WORKS.forEach(w => {
     if (w.keep) return;
     w.sinkE = Math.min(1, Math.max(0, (el - w.delay) / SINK_EACH));
-    // 水に入るあたりで、やわらかい波を少しずつ立てる（一度に強い輪を作らない）
-    if (w.sinkE > .05 && w.sinkE < .55 && Math.random() < .22) {
-      const rx = w.x0 + Math.random() * (w.x1 - w.x0), ry = w.y0 + Math.random() * (w.y1 - w.y0);
-      drop(rx, ry, Math.round(9 / STEP), .9);
-    }
-    if (!w.rippled && w.sinkE > .3) { w.rippled = true; drop(w.cx, w.cy, Math.round(26 / STEP), -1.6); }
+    // 沈みはじめに、やわらかい輪をひとつだけ
+    if (!w.rippled && w.sinkE > .12) { w.rippled = true; drop(w.cx, w.cy, Math.round(28 / STEP), -1.3); }
   });
   sinkT = Math.min(1, el / SINK_TOTAL);
   compose(sinkT);
+  if (sinkT > .82) showCaps();
 }
 
 function drop(x, y, r, amp) {
