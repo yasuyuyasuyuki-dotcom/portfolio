@@ -123,50 +123,67 @@ function layout() {
   });
   keep.forEach((w, j) => { w.rx = mobile ? rx0 : rx0 + j * (cw + kGap); w.ry = mobile ? ry0 + j * (ch + kGap) : ry0; });
   lay = { cw, ch };
-  layerC = document.createElement("canvas"); layerC.width = GW; layerC.height = GH;
-  layerX = layerC.getContext("2d", { willReadFrequently: true });
+  // 作品ごとに、ふつうの像と沈んだ像（灰色・ぼかし）を一度だけ作っておく。沈む間はこれを混ぜるだけにして軽くする
+  const tw = Math.max(2, Math.round(cw)), th = Math.max(2, Math.round(ch));
+  const tc = document.createElement("canvas"); tc.width = tw; tc.height = th;
+  const tx = tc.getContext("2d", { willReadFrequently: true });
+  WORKS.forEach(w => {
+    const iw = w.img.naturalWidth, ih = w.img.naturalHeight, r = tw / th;
+    let sw = iw, sh = ih, sx = 0, sy = 0;
+    if (iw / ih > r) { sw = ih * r; sx = (iw - sw) / 2; } else { sh = iw / r; sy = (ih - sh) / 2; }
+    tx.filter = "none"; tx.fillStyle = `rgb(${BG})`; tx.fillRect(0, 0, tw, th);
+    if (iw) tx.drawImage(w.img, sx, sy, sw, sh, 0, 0, tw, th);
+    w.tA = tx.getImageData(0, 0, tw, th).data;
+    tx.fillRect(0, 0, tw, th); tx.filter = "grayscale(1) blur(2px)";
+    if (iw) tx.drawImage(w.img, sx, sy, sw, sh, 0, 0, tw, th);
+    w.tB = tx.getImageData(0, 0, tw, th).data;
+  });
+  lay.tw = tw; lay.th = th;
   col = new Uint8ClampedArray(GW * GH * 3); base = new Float32Array(GW * GH); edgeF = new Float32Array(GW * GH).fill(1); owner = new Int8Array(GW * GH);
   compose(sinkT);
 }
 
 // 沈む演出の進み具合 t（0＝15枚、1＝5枚）で水面の像を作り直す
 const OPACITY = .3;
-let lay, layerC, layerX, sinkT = 0;
+let lay, sinkT = 0;
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 function compose(t) {
-  const lc = layerX, { cw, ch } = lay;
-  lc.fillStyle = `rgb(${BG})`; lc.fillRect(0, 0, GW, GH);
+  const { cw, ch, tw, th } = lay;
+  for (let k = 0; k < GW * GH; k++) { col[k * 3] = BG[0]; col[k * 3 + 1] = BG[1]; col[k * 3 + 2] = BG[2]; }
   const order = WORKS.slice().sort((a, b) => (a.keep ? 1 : 0) - (b.keep ? 1 : 0));   // 沈む作品を先に（下に）描く
   owner.fill(-1); base.fill(0);
   for (const w of order) {
-    let x, y, sc, a;
+    let x, y, sc, a, m = 0;
     if (w.keep) {
       // 残る作品は、その場所で水面へ浮かんでくるように、少しずつはっきりと
       const e = ease(Math.min(1, Math.max(0, (t - .2) / .8)));
-      x = w.gx; y = w.gy - lay.ch * .025 * e; sc = 1; a = OPACITY + (.62 - OPACITY) * e;
+      x = w.gx; y = w.gy - ch * .025 * e; sc = 1; a = OPACITY + (.62 - OPACITY) * e;
     } else {
       const e = Math.pow(w.sinkE || 0, 1.6);              // 水に入るほど速く沈む
-      sc = 1 - .16 * e; a = OPACITY * (1 - e);           // 奥へ沈むように、小さく、薄くなる
+      sc = 1 - .16 * e; a = OPACITY * (1 - e); m = Math.min(1, e * 1.4);   // 奥へ沈むように、小さく、薄く、灰色に
       x = w.gx + cw * (1 - sc) / 2; y = w.gy + ch * (1 - sc) / 2 + ch * .05 * e;
     }
     const dw = cw * sc, dh = ch * sc;
     w.x0 = x; w.y0 = y; w.x1 = x + dw; w.y1 = y + dh; w.cx = x + dw / 2; w.cy = y + dh / 2;
     if (a < .004) continue;
-    const iw = w.img.naturalWidth, ih = w.img.naturalHeight, r = dw / dh;
-    let sw = iw, sh = ih, sx = 0, sy = 0;
-    if (iw / ih > r) { sw = ih * r; sx = (iw - sw) / 2; } else { sh = iw / r; sy = (ih - sh) / 2; }
-    lc.globalAlpha = a;
-    if (!w.keep && w.sinkE > 0) { const e = Math.pow(w.sinkE, 1.6); lc.filter = `grayscale(${e.toFixed(2)}) blur(${(e * 2.4).toFixed(1)}px)`; }
-    if (iw) lc.drawImage(w.img, sx, sy, sw, sh, x, y, dw, dh);
-    lc.filter = "none";
-    if (a > OPACITY * .35) {
-      for (let yy = Math.max(0, Math.floor(y)); yy < Math.min(GH, Math.ceil(y + dh)); yy++)
-        for (let xx = Math.max(0, Math.floor(x)); xx < Math.min(GW, Math.ceil(x + dw)); xx++) { const k = yy * GW + xx; owner[k] = w.i; base[k] = 1; }
+    const A = w.tA, B = w.tB, own = a > OPACITY * .35;
+    const X0 = Math.max(0, Math.floor(x)), X1 = Math.min(GW, Math.ceil(x + dw)), Y0 = Math.max(0, Math.floor(y)), Y1 = Math.min(GH, Math.ceil(y + dh));
+    for (let yy = Y0; yy < Y1; yy++) {
+      const v = Math.min(th - 1, Math.max(0, ((yy + .5 - y) / dh * th) | 0));
+      for (let xx = X0; xx < X1; xx++) {
+        const u = Math.min(tw - 1, Math.max(0, ((xx + .5 - x) / dw * tw) | 0));
+        // 縁は画素にかかる割合だけ濃くして、なめらかに
+        const cov = Math.min(1, xx + 1 - x, x + dw - xx) * Math.min(1, yy + 1 - y, y + dh - yy);
+        const al = a * Math.max(0, cov);
+        const si = (v * tw + u) * 4, k = yy * GW + xx, k3 = k * 3;
+        for (let c = 0; c < 3; c++) {
+          const src = A[si + c] + (B[si + c] - A[si + c]) * m;
+          col[k3 + c] = col[k3 + c] + (src - col[k3 + c]) * al;
+        }
+        if (own) { owner[k] = w.i; base[k] = 1; }
+      }
     }
   }
-  lc.globalAlpha = 1;
-  const d = lc.getImageData(0, 0, GW, GH).data;
-  for (let k = 0; k < GW * GH; k++) { col[k * 3] = d[k * 4]; col[k * 3 + 1] = d[k * 4 + 1]; col[k * 3 + 2] = d[k * 4 + 2]; }
 }
 
 // 残った5枚に、番号と作品名を小さく添える
