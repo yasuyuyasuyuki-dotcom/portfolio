@@ -72,7 +72,12 @@ const WORKS = [
   ["x", "x", "X"],
   ["reimei", "reimei", "黎明"],
   ["bye-bye-sentimental", "bye-bye-sentimental", "バイバイsentimental"],
-  ["be-big", "be-big", "BE BIG", "02"]
+  ["be-big", "be-big", "BE BIG", "02"],
+  ["hondana", "hondana", "hondana"],
+  ["chiritsumo-buta", "chiritsumo-buta", "ちりつもぶた"],
+  ["focus-timer", "focus-timer", "Focus Timer"],
+  ["kanshin-ryoiki", "hondana", "関心領域", "06"],
+  ["bupolo-2025", "bupolo-2025", "部ポロ 2025"]
 ].map(([id, dir, title, img = "01"], i) => ({ id, title, i, src: `../images/${dir}/${img}.webp` }));
 
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d"), tip = document.getElementById("tip");
@@ -91,10 +96,10 @@ function layout() {
   h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH);
 
   // 作品は、余白を大きくとった格子に整然と並べ、30% の濃さで水面に映す
-  const n = WORKS.length, mobile = W < 700, cols = mobile ? 2 : 5, rows = Math.ceil(n / cols);
+  const n = WORKS.length, mobile = W < 700, cols = mobile ? 3 : 5, rows = Math.ceil(n / cols);
   const AR = .75, OPACITY = .3;
   const gapR = mobile ? .07 : .045;                       // マスの間（画面幅に対して）
-  let cw = (GW * (mobile ? .72 : .62) - GW * gapR * (cols - 1)) / cols, ch = cw * AR;
+  let cw = (GW * (mobile ? .84 : .62) - GW * gapR * (cols - 1)) / cols, ch = cw * AR;
   const maxH = (GH * (mobile ? .62 : .56) - GW * gapR * (rows - 1)) / rows;
   if (ch > maxH) { ch = maxH; cw = ch / AR; }
   const gap = GW * gapR, totalW = cw * cols + gap * (cols - 1), totalH = ch * rows + gap * (rows - 1);
