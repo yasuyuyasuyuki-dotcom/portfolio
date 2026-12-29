@@ -95,7 +95,7 @@ function layout() {
   img = ctx.createImageData(GW, GH);
   h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH);
 
-  // 開いた瞬間は15枚を3段の格子で見せ、10枚が水の奥へ沈み、残る5枚が1列に並ぶ（残る5枚は毎回ランダム）
+  // 開いた瞬間は15枚を3段の格子で見せ、10枚が水の奥へ沈み、残る5枚はその場所に残る（残る5枚は毎回ランダム）
   const n = WORKS.length, mobile = W < 700, cols = mobile ? 3 : 5, rows = Math.ceil(n / cols);
   const AR = .75;
   const gapR = mobile ? .07 : .045;                       // マスの間（画面幅に対して）
@@ -133,8 +133,7 @@ function compose(t) {
   for (const w of order) {
     let x, y, sc, a;
     if (w.keep) {
-      const e = ease(Math.min(1, Math.max(0, (t - .15) / .85)));
-      x = w.gx + (w.rx - w.gx) * e; y = w.gy + (w.ry - w.gy) * e; sc = 1; a = OPACITY;
+      x = w.gx; y = w.gy; sc = 1; a = OPACITY;   // 残る作品は、その場所のまま
     } else {
       const e = ease(w.sinkE || 0);
       sc = 1 - .22 * e; a = OPACITY * (1 - e);           // 奥へ沈むように、小さく、薄くなる
