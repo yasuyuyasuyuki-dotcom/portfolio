@@ -684,6 +684,12 @@ for (const w of state.works || []) {
   const di = DEFAULT_IMAGES[w.id];
   // 保存済みの画像がサイト側の既定の先頭と同じなら、あとから足した画像も続けて出す
   if (di && (!w.images?.length || (w.images.length < di.length && w.images.every((s, n) => s === di[n])))) w.images = [...di];
+  // 「青」：17枚を1枚に組んだコラージュを、メイン作品として先頭に置く（1回だけ。保存後は編集者モードでの変更が優先）
+  if (w.id === "ao" && !w.collageAdded) {
+    const main = "images/ao/collage.webp";
+    if (!(w.images || []).includes(main)) { w.images = [main, ...(w.images || [])]; w.rows = "1," + (w.rows || "1"); }
+    w.collageAdded = true;
+  }
   if (!w.focus && DEFAULT_FOCUS[w.id]) w.focus = structuredClone(DEFAULT_FOCUS[w.id]);
   if (!w.embed && DEFAULT_EMBED[w.id]) w.embed = DEFAULT_EMBED[w.id];
 }
